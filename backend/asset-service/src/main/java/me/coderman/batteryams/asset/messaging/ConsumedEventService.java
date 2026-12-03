@@ -2,6 +2,7 @@ package me.coderman.batteryams.asset.messaging;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,8 +21,13 @@ public class ConsumedEventService {
     String aggregateId = required(event, "aggregateId");
 
     // Insert inbox first. Its unique key is the final defense against duplicate delivery.
-    jdbc.update("INSERT INTO consumed_event(event_id,tenant_id,event_type,aggregate_type,aggregate_id,payload) VALUES(?,?,?,?,?,?)",
+    try {
+      jdbc.update("INSERT INTO consumed_event(event_id,tenant_id,event_type,aggregate_type,aggregate_id,payload) VALUES(?,?,?,?,?,?)",
       eventId, tenantId, eventType, aggregateType, aggregateId, rawPayload);
+    } catch (DuplicateKeyException duplicate) {
+      // Only the inbox unique key can acknowledge an already committed event.
+      return;
+    }
 
     JsonNode data = event.path("data");
     switch (eventType) {

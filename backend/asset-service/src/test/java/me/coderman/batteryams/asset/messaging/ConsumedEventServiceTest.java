@@ -50,6 +50,18 @@ class ConsumedEventServiceTest {
   }
 
   @Test
+  void duplicateInboxDoesNotApplyProjection() throws Exception {
+    var event = mapper.readTree("""
+      {"eventId":"evt-duplicate","tenantId":1,"eventType":"warehouse.inbound.completed",
+       "aggregateType":"INBOUND_ORDER","aggregateId":"IN-1","data":{"warehouseId":12,"batteryCodes":["BAT-1"]}}
+      """);
+    when(jdbc.update(contains("INSERT INTO consumed_event"), any(), any(), any(), any(), any(), any()))
+      .thenThrow(new org.springframework.dao.DuplicateKeyException("duplicate inbox"));
+    service.record(event, event.toString());
+    verify(jdbc, never()).update(contains("UPDATE battery_asset"), any(), any(), any());
+  }
+
+  @Test
   void unsupportedEventFailsSoRocketMqCanRetryOrRouteToDlq() throws Exception {
     var event = mapper.readTree("""
       {"eventId":"evt-3","tenantId":1,"eventType":"warehouse.unknown",
