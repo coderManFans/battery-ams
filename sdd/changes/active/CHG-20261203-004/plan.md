@@ -1,0 +1,2 @@
+# Proposed plan
+Inspect schema and consumer tests; confirm location semantics and event ordering. Preserve transaction/outbox/inbox, tenant isolation, event version compatibility. Direct and reserved dispatch use same event. Reject or safely reconcile stale source mismatch according to approved policy. No cross-database writes. Rollback via compatible consumer deployment; replay/reconciliation policy to be reviewed. No code changes yet.
