@@ -1,0 +1,7 @@
+{
+  "id": "baseline-001",
+  "source_commit": "3b5955f7cebddc143b2ad2c30633e87380c22f7b",
+  "status": "inventory-only",
+  "business_acceptance": "unverified",
+  "ci_evidence": "https://github.com/coderManFans/battery-ams/actions/runs/45119198501"
+}
