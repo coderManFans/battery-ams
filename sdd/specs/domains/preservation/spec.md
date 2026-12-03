@@ -1,5 +1,15 @@
-# preservation 领域盘点
-状态：inventory-only，待逐条核实业务规则及验收。
-现有代码范围：资产保全。
-来源：backend/preservation-service；参考 docs/DOMAIN_MODEL.md、docs/PRODUCT_SPEC.md。
-已有测试目录，覆盖范围待核实。
+# preservation observed specification
+Status: observed; approval and per-rule acceptance pending. Source revision: 3b5955f.
+Source: backend/preservation-service/src/main/java/me/coderman/batteryams/preservation/api/PreservationController.java
+
+- PRS-BR-001: createRisk: severity LOW/MEDIUM/HIGH/CRITICAL
+- PRS-BR-002: createRisk: source BMS/MANUAL/INSPECTION/SYSTEM
+- PRS-BR-003: createRisk: response OPEN
+- PRS-BR-004: freeze: linked battery and OPEN required
+- PRS-BR-005: freeze: insert freeze record and update risk in transaction
+- PRS-BR-006: resolve: OPEN or FROZEN only
+- PRS-BR-007: resolve: release ACTIVE records for same tenant and risk
+- PRS-BR-008: inspect: PASS/ATTENTION/FAIL only
+
+## Open decisions
+Freeze/resolve only updates local database in reviewed controller; cross-service asset lifecycle and multiple simultaneous freezes need design.

@@ -8,7 +8,7 @@
       "test_paths": [
         "backend/asset-service/src/test"
       ],
-      "status": "inventory-only"
+      "status": "observed"
     },
     "warehouse": {
       "spec": "sdd/specs/domains/warehouse/spec.md",
@@ -16,7 +16,7 @@
         "backend/warehouse-service"
       ],
       "test_paths": [],
-      "status": "inventory-only"
+      "status": "observed"
     },
     "workorder": {
       "spec": "sdd/specs/domains/workorder/spec.md",
@@ -26,7 +26,7 @@
       "test_paths": [
         "backend/workorder-service/src/test"
       ],
-      "status": "inventory-only"
+      "status": "observed"
     },
     "preservation": {
       "spec": "sdd/specs/domains/preservation/spec.md",
@@ -36,7 +36,7 @@
       "test_paths": [
         "backend/preservation-service/src/test"
       ],
-      "status": "inventory-only"
+      "status": "observed"
     },
     "telemetry": {
       "spec": "sdd/specs/domains/telemetry/spec.md",
@@ -46,7 +46,13 @@
       "test_paths": [
         "backend/telemetry-service/src/test"
       ],
-      "status": "inventory-only"
+      "status": "observed"
+    }
+  },
+  "contracts": {
+    "warehouse-events": {
+      "spec": "sdd/specs/contracts/warehouse-events.md",
+      "status": "observed"
     }
   }
 }
