@@ -19,3 +19,19 @@ Feature: Outbound asset synchronization
     Given an asset has been re-inbound after dispatch
     When the older outbound event arrives
     Then the newer warehouse association must not be cleared
+
+  @EV-BR-002
+  Scenario: Projection failure is not acknowledged as duplicate
+    Given inbox insertion succeeded in the current transaction
+    When projection throws a duplicate key error
+    Then the transaction rolls back and the message is retried
+  @EV-BR-002
+  Scenario: Concurrent redelivery after Redis lock expiration
+    Given two deliveries share an event ID
+    When the first commits its inbox and projection
+    Then only one projection commits
+  @EV-BR-003
+  Scenario: Older movement revision cannot clear newer location
+    Given the asset has applied a newer warehouse movement revision
+    When an older outbound event arrives with a different event ID
+    Then the location and lifecycle remain unchanged
