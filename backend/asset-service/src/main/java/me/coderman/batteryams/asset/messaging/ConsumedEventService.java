@@ -45,6 +45,7 @@ public class ConsumedEventService {
   }
 
   private void applyInbound(long tenantId, JsonNode data) {
+    if (data.has("movementRevisions")) { applyVersionedArrival(tenantId,data,false); return; }
     long warehouseId = requiredLong(data, "warehouseId");
     JsonNode codes = data.path("batteryCodes");
     if (!codes.isArray() || codes.isEmpty()) throw new IllegalArgumentException("Inbound event batteryCodes must not be empty");
@@ -53,13 +54,14 @@ public class ConsumedEventService {
       if (code.isBlank()) throw new IllegalArgumentException("Inbound event contains blank batteryCode");
       int changed = jdbc.update(
         "UPDATE battery_asset SET current_location_type='WAREHOUSE',current_location_id=?,lifecycle_status=CASE WHEN lifecycle_status='REGISTERED' THEN 'AVAILABLE' ELSE lifecycle_status END,version=version+1,updated_at=CURRENT_TIMESTAMP(3) " +
-        "WHERE tenant_id=? AND battery_code=? AND lifecycle_status IN ('REGISTERED','AVAILABLE')",
+        "WHERE tenant_id=? AND battery_code=? AND lifecycle_status IN ('REGISTERED','AVAILABLE') AND warehouse_movement_revision=0",
         warehouseId, tenantId, code);
       if (changed != 1) throw new IllegalStateException("Inbound event cannot reconcile asset: " + code);
     }
   }
 
   private void applyTransfer(long tenantId, JsonNode data) {
+    if (data.has("movementRevisions")) { applyVersionedArrival(tenantId,data,true); return; }
     long toWarehouseId = requiredLong(data, "toWarehouseId");
     JsonNode codes = data.path("batteryCodes");
     if (!codes.isArray() || codes.isEmpty()) throw new IllegalArgumentException("Transfer event batteryCodes must not be empty");
@@ -68,9 +70,35 @@ public class ConsumedEventService {
       if (code.isBlank()) throw new IllegalArgumentException("Transfer event contains blank batteryCode");
       int changed = jdbc.update(
         "UPDATE battery_asset SET current_location_type='WAREHOUSE',current_location_id=?,version=version+1,updated_at=CURRENT_TIMESTAMP(3) " +
-        "WHERE tenant_id=? AND battery_code=? AND lifecycle_status='AVAILABLE'",
+        "WHERE tenant_id=? AND battery_code=? AND lifecycle_status='AVAILABLE' AND warehouse_movement_revision=0",
         toWarehouseId, tenantId, code);
       if (changed != 1) throw new IllegalStateException("Transfer event cannot reconcile asset: " + code);
+    }
+  }
+
+  private void applyVersionedArrival(long tenantId, JsonNode data, boolean transfer) {
+    long destination = requiredLong(data, transfer ? "toWarehouseId" : "warehouseId");
+    long source = transfer ? requiredLong(data,"fromWarehouseId") : 0;
+    JsonNode revisions=data.path("movementRevisions"), codes=data.path("batteryCodes");
+    if (!revisions.isObject() || !codes.isArray() || codes.isEmpty()) throw new IllegalArgumentException("Invalid movement payload");
+    var sorted = new java.util.TreeSet<String>();
+    for (JsonNode node: codes) {
+      String code=node.asText("");
+      if (code.isBlank() || !sorted.add(code)) throw new IllegalArgumentException("Invalid movement battery code");
+    }
+    for (String code: sorted) {
+      long revision=requiredLong(revisions,code);
+      var rows=jdbc.queryForList("SELECT warehouse_movement_revision AS revision,current_location_type AS locationType,current_location_id AS locationId FROM battery_asset WHERE tenant_id=? AND battery_code=? FOR UPDATE",tenantId,code);
+      if (rows.size()!=1) throw new IllegalStateException("Movement asset not found: "+code);
+      var row=rows.get(0);
+      long current=((Number)row.get("revision")).longValue();
+      if (revision<current) continue;
+      if (revision-current!=1) throw new IllegalStateException("Movement revision conflict or gap: "+code);
+      if (transfer && (!"WAREHOUSE".equals(row.get("locationType")) || !(row.get("locationId") instanceof Number location) || location.longValue()!=source))
+        throw new IllegalStateException("Transfer source mismatch: "+code);
+      String lifecycle=transfer ? "lifecycle_status='AVAILABLE'" : "lifecycle_status IN ('REGISTERED','AVAILABLE')";
+      int changed=jdbc.update("UPDATE battery_asset SET current_location_type='WAREHOUSE',current_location_id=?,lifecycle_status=CASE WHEN lifecycle_status='REGISTERED' THEN 'AVAILABLE' ELSE lifecycle_status END,warehouse_movement_revision=?,version=version+1,updated_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND battery_code=? AND warehouse_movement_revision=? AND "+lifecycle,destination,revision,tenantId,code,current);
+      if (changed!=1) throw new IllegalStateException("Arrival projection conflict: "+code);
     }
   }
 
