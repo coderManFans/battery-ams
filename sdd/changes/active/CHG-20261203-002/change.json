@@ -31,5 +31,6 @@
     "EV-BR-002",
     "EV-BR-003"
   ],
-  "verification": "NOT_RUN"
+  "verification": "NOT_RUN",
+  "kind": "observation"
 }

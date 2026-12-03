@@ -38,13 +38,13 @@ class AutomationTests(unittest.TestCase):
                 obj = json.loads(meta.read_text())
                 obj.update(status="verified", verification="PASS")
                 meta.write_text(json.dumps(obj))
-                self.assertTrue(any("Unsupported verified" in e for e in validate(root)["errors"]))
+                self.assertTrue(any("Observation must remain" in e for e in validate(root)["errors"]))
                 obj.update(status="proposed", verification="NOT_RUN")
                 meta.write_text(json.dumps(obj))
                 with patch("cli.subprocess.check_output", return_value="a"*40):
+                    record = new_change(root,"CHG-20261203-999","test",["workorder"],["WO-BR-001"])
                     with self.assertRaisesRegex(ValueError, "Overlapping"):
-                        new_change(root,"CHG-20261203-999","test",["workorder"],["WO-BR-001"])
-                    record = new_change(root,"CHG-20261203-999","test",["workorder"],[])
+                        new_change(root,"CHG-20261203-998","test",["workorder"],["WO-BR-001"])
                     self.assertEqual("proposed", record["status"])
                     self.assertFalse(archive_readiness(root,record["id"])["ready"])
 

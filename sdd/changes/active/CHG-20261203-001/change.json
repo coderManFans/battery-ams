@@ -7,5 +7,6 @@
   "governance_revision": "1.0.0",
   "affected_domains": [],
   "affected_rules": [],
-  "verification": "NOT_RUN"
+  "verification": "NOT_RUN",
+  "kind": "observation"
 }

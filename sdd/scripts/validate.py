@@ -62,6 +62,8 @@ def _validate(root, collected=None, strict=False):
                 ["git", "cat-file", "-e", c["base_commit"] + "^{commit}"], cwd=root,
                 capture_output=True).returncode:
                 errors.append("Invalid base commit: " + name)
+            if c.get("kind", "business") == "observation" and (c["status"] != "proposed" or c["verification"] != "NOT_RUN"):
+                errors.append("Observation must remain proposed and unverified: " + name)
             affected = set(c["affected_rules"])
             domains = set(c["affected_domains"])
             if domains - ({**idx["domains"], **idx.get("contracts", {})}).keys():
@@ -69,7 +71,7 @@ def _validate(root, collected=None, strict=False):
             for rule in affected:
                 if rule not in rules or rules[rule] not in domains:
                     errors.append("Invalid affected rule: " + rule)
-                if group == "active":
+                if group == "active" and c.get("kind", "business") != "observation":
                     if rule in owners:
                         errors.append("Overlapping active rule: " + rule)
                     owners[rule] = name

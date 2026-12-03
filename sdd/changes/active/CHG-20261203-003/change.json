@@ -36,5 +36,6 @@
     "TEL-BR-007",
     "TEL-BR-008"
   ],
-  "verification": "NOT_RUN"
+  "verification": "NOT_RUN",
+  "kind": "observation"
 }

@@ -31,7 +31,7 @@ def new_change(root, identifier, title, domains, rules):
     for change in changes(root):
         if change["id"] == identifier:
             raise ValueError("Change already exists")
-        if change["status"] != "archived" and set(rules) & set(change["affected_rules"]):
+        if change.get("kind", "business") != "observation" and change["status"] != "archived" and set(rules) & set(change["affected_rules"]):
             raise ValueError("Overlapping active rule")
     base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     folder = root / "sdd/changes/active" / identifier
