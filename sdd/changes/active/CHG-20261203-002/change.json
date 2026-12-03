@@ -1,0 +1,36 @@
+{
+  "id": "CHG-20261203-002",
+  "title": "Asset and warehouse observations",
+  "status": "proposed",
+  "base_commit": "3b5955f7cebddc143b2ad2c30633e87380c22f7b",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset",
+    "warehouse",
+    "warehouse-events"
+  ],
+  "affected_rules": [
+    "AST-BR-001",
+    "AST-BR-002",
+    "AST-BR-003",
+    "AST-BR-004",
+    "AST-BR-005",
+    "AST-BR-006",
+    "AST-BR-007",
+    "WH-BR-001",
+    "WH-BR-002",
+    "WH-BR-003",
+    "WH-BR-004",
+    "WH-BR-005",
+    "WH-BR-006",
+    "WH-BR-007",
+    "WH-BR-008",
+    "WH-BR-009",
+    "EV-BR-001",
+    "EV-BR-002",
+    "EV-BR-003"
+  ],
+  "verification": "NOT_RUN",
+  "kind": "observation"
+}

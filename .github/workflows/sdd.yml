@@ -1,0 +1,17 @@
+name: SDD
+on:
+  push:
+  pull_request:
+jobs:
+  structural:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s sdd/tests -v
+      - run: python sdd/cli.py validate
+      - run: python sdd/cli.py report

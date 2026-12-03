@@ -1,0 +1,80 @@
+{
+  "rules": {
+    "AST-BR-001": {
+      "tests": [],
+      "status": "gap"
+    },
+    "AST-BR-002": {
+      "tests": [],
+      "status": "gap"
+    },
+    "AST-BR-003": {
+      "tests": [],
+      "status": "gap"
+    },
+    "AST-BR-004": {
+      "tests": [],
+      "status": "gap"
+    },
+    "AST-BR-005": {
+      "tests": [],
+      "status": "gap"
+    },
+    "AST-BR-006": {
+      "tests": [],
+      "status": "gap"
+    },
+    "AST-BR-007": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WH-BR-001": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WH-BR-002": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WH-BR-003": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WH-BR-004": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WH-BR-005": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WH-BR-006": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WH-BR-007": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WH-BR-008": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WH-BR-009": {
+      "tests": [],
+      "status": "gap"
+    },
+    "EV-BR-001": {
+      "tests": [],
+      "status": "gap"
+    },
+    "EV-BR-002": {
+      "tests": [],
+      "status": "gap"
+    },
+    "EV-BR-003": {
+      "tests": [],
+      "status": "gap"
+    }
+  }
+}

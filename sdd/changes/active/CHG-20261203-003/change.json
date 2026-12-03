@@ -1,0 +1,41 @@
+{
+  "id": "CHG-20261203-003",
+  "title": "Remaining domain observations",
+  "status": "proposed",
+  "base_commit": "3b5955f7cebddc143b2ad2c30633e87380c22f7b",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "workorder",
+    "preservation",
+    "telemetry"
+  ],
+  "affected_rules": [
+    "WO-BR-001",
+    "WO-BR-002",
+    "WO-BR-003",
+    "WO-BR-004",
+    "WO-BR-005",
+    "WO-BR-006",
+    "WO-BR-007",
+    "WO-BR-008",
+    "PRS-BR-001",
+    "PRS-BR-002",
+    "PRS-BR-003",
+    "PRS-BR-004",
+    "PRS-BR-005",
+    "PRS-BR-006",
+    "PRS-BR-007",
+    "PRS-BR-008",
+    "TEL-BR-001",
+    "TEL-BR-002",
+    "TEL-BR-003",
+    "TEL-BR-004",
+    "TEL-BR-005",
+    "TEL-BR-006",
+    "TEL-BR-007",
+    "TEL-BR-008"
+  ],
+  "verification": "NOT_RUN",
+  "kind": "observation"
+}
