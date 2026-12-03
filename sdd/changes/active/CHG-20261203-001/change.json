@@ -1,0 +1,11 @@
+{
+  "id": "CHG-20261203-001",
+  "title": "Bootstrap",
+  "status": "proposed",
+  "base_commit": "3b5955f7cebddc143b2ad2c30633e87380c22f7b",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [],
+  "affected_rules": [],
+  "verification": "NOT_RUN"
+}

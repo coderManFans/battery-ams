@@ -1,0 +1,100 @@
+{
+  "rules": {
+    "WO-BR-001": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WO-BR-002": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WO-BR-003": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WO-BR-004": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WO-BR-005": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WO-BR-006": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WO-BR-007": {
+      "tests": [],
+      "status": "gap"
+    },
+    "WO-BR-008": {
+      "tests": [],
+      "status": "gap"
+    },
+    "PRS-BR-001": {
+      "tests": [],
+      "status": "gap"
+    },
+    "PRS-BR-002": {
+      "tests": [],
+      "status": "gap"
+    },
+    "PRS-BR-003": {
+      "tests": [],
+      "status": "gap"
+    },
+    "PRS-BR-004": {
+      "tests": [],
+      "status": "gap"
+    },
+    "PRS-BR-005": {
+      "tests": [],
+      "status": "gap"
+    },
+    "PRS-BR-006": {
+      "tests": [],
+      "status": "gap"
+    },
+    "PRS-BR-007": {
+      "tests": [],
+      "status": "gap"
+    },
+    "PRS-BR-008": {
+      "tests": [],
+      "status": "gap"
+    },
+    "TEL-BR-001": {
+      "tests": [],
+      "status": "gap"
+    },
+    "TEL-BR-002": {
+      "tests": [],
+      "status": "gap"
+    },
+    "TEL-BR-003": {
+      "tests": [],
+      "status": "gap"
+    },
+    "TEL-BR-004": {
+      "tests": [],
+      "status": "gap"
+    },
+    "TEL-BR-005": {
+      "tests": [],
+      "status": "gap"
+    },
+    "TEL-BR-006": {
+      "tests": [],
+      "status": "gap"
+    },
+    "TEL-BR-007": {
+      "tests": [],
+      "status": "gap"
+    },
+    "TEL-BR-008": {
+      "tests": [],
+      "status": "gap"
+    }
+  }
+}

@@ -1,0 +1,2 @@
+# Upstream
+nail-media-ai merged commit de643f0dbab9a6ac9a7e16925324532cd3830527 (PR #3). Reused validator, CLI, evidence, workflow and five skills. Adaptations: table and plain rule IDs, directory indexes, contract index, Maven/Vue/Compose evidence. Existing observation changes migrated as proposed with gap traces. No JUnit collection adapter yet; no business acceptance implied. Upstream tests require project-specific fixtures; port separately.
