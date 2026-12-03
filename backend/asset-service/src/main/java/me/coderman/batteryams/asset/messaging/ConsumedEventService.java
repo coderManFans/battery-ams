@@ -35,7 +35,8 @@ public class ConsumedEventService {
       case "warehouse.transfer.completed" -> applyTransfer(tenantId, data);
       // Dispatch destination is not yet modeled by the warehouse command, so do not
       // invent a station/location. The event is recorded until that contract exists.
-      case "warehouse.outbound.completed",
+      case "warehouse.outbound.completed" -> applyOutbound(tenantId, data);
+      case
            "warehouse.inventory.reserved",
            "warehouse.inventory.reservation.released",
            "warehouse.inventory.adjusted" -> { /* inbox-only until asset projection semantics are defined */ }
@@ -70,6 +71,33 @@ public class ConsumedEventService {
         "WHERE tenant_id=? AND battery_code=? AND lifecycle_status='AVAILABLE'",
         toWarehouseId, tenantId, code);
       if (changed != 1) throw new IllegalStateException("Transfer event cannot reconcile asset: " + code);
+    }
+  }
+
+  // Versioned outbound only: legacy messages remain inbox-only during rollout.
+  private void applyOutbound(long tenantId, JsonNode data) {
+    long warehouseId = requiredLong(data, "warehouseId");
+    JsonNode revisions = data.path("movementRevisions");
+    if (revisions.isMissingNode()) return;
+    if (!revisions.isObject()) throw new IllegalArgumentException("Invalid movementRevisions");
+    JsonNode codes = data.path("batteryCodes");
+    if (!codes.isArray() || codes.isEmpty()) throw new IllegalArgumentException("Outbound event batteryCodes must not be empty");
+    java.util.Set<String> seen = new java.util.HashSet<>();
+    for (JsonNode codeNode : codes) {
+      String code = codeNode.asText("");
+      if (code.isBlank() || !seen.add(code)) throw new IllegalArgumentException("Invalid outbound batteryCode");
+      long revision = requiredLong(revisions, code);
+      var rows = jdbc.queryForList("SELECT warehouse_movement_revision AS revision,current_location_type AS locationType,current_location_id AS locationId FROM battery_asset WHERE tenant_id=? AND battery_code=? FOR UPDATE", tenantId, code);
+      if (rows.size() != 1) throw new IllegalStateException("Outbound asset not found: " + code);
+      var row = rows.get(0);
+      long current = ((Number) row.get("revision")).longValue();
+      if (revision < current) continue;
+      if (revision == current) throw new IllegalStateException("Conflicting movement revision: " + code);
+      if (revision - current != 1) throw new IllegalStateException("Movement revision gap: " + code);
+      if (!"WAREHOUSE".equals(row.get("locationType")) || !(row.get("locationId") instanceof Number location) || location.longValue() != warehouseId)
+        throw new IllegalStateException("Outbound source mismatch: " + code);
+      int changed = jdbc.update("UPDATE battery_asset SET current_location_type=NULL,current_location_id=NULL,warehouse_movement_revision=?,version=version+1,updated_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND battery_code=? AND warehouse_movement_revision=?", revision, tenantId, code, current);
+      if (changed != 1) throw new IllegalStateException("Outbound projection conflict: " + code);
     }
   }
 
