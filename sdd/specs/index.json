@@ -1,0 +1,52 @@
+{
+  "domains": {
+    "asset": {
+      "spec": "sdd/specs/domains/asset/spec.md",
+      "source_paths": [
+        "backend/asset-service"
+      ],
+      "test_paths": [
+        "backend/asset-service/src/test"
+      ],
+      "status": "inventory-only"
+    },
+    "warehouse": {
+      "spec": "sdd/specs/domains/warehouse/spec.md",
+      "source_paths": [
+        "backend/warehouse-service"
+      ],
+      "test_paths": [],
+      "status": "inventory-only"
+    },
+    "workorder": {
+      "spec": "sdd/specs/domains/workorder/spec.md",
+      "source_paths": [
+        "backend/workorder-service"
+      ],
+      "test_paths": [
+        "backend/workorder-service/src/test"
+      ],
+      "status": "inventory-only"
+    },
+    "preservation": {
+      "spec": "sdd/specs/domains/preservation/spec.md",
+      "source_paths": [
+        "backend/preservation-service"
+      ],
+      "test_paths": [
+        "backend/preservation-service/src/test"
+      ],
+      "status": "inventory-only"
+    },
+    "telemetry": {
+      "spec": "sdd/specs/domains/telemetry/spec.md",
+      "source_paths": [
+        "backend/telemetry-service"
+      ],
+      "test_paths": [
+        "backend/telemetry-service/src/test"
+      ],
+      "status": "inventory-only"
+    }
+  }
+}
