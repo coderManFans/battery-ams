@@ -28,6 +28,8 @@ class ConsumedEventMysqlTest {
   @BeforeEach void seed() {
     jdbc.update("DELETE FROM consumed_event WHERE tenant_id=987654");
     jdbc.update("DELETE FROM battery_asset WHERE tenant_id=987654");
+    jdbc.update("DELETE FROM battery_model WHERE tenant_id=987654");
+    jdbc.update("INSERT INTO battery_model(tenant_id,model_code,model_name,manufacturer,chemistry,nominal_voltage,nominal_capacity_ah,rated_energy_wh,cycle_life,enabled) VALUES(987654,\'MODEL\',\'Integration model\',\'Test\',\'LFP\',48,52,2496,1800,1)");
     jdbc.update("INSERT INTO battery_asset(tenant_id,battery_code,serial_no,model_code,owner_org_id,lifecycle_status,health_status,current_location_type,current_location_id,version) VALUES(987654,'IT-A','IT-A','MODEL',1,'AVAILABLE','NORMAL','WAREHOUSE',12,0)");
   }
 
