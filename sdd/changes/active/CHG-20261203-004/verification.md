@@ -22,3 +22,5 @@ Verified b5adb21: 22 tests passed, 3 real MySQL tests, zero skipped/errors/failu
 Commit 10896e2: regular CI 47277032855 and SDD 47277032850/47277026327 passed; smoke 47277032944 in progress at inspection. Added draft rollout and rollback constraints; no production approval.
 
 User scope decision: greenfield project; historical data migration rehearsal, legacy replay and existing-data reconciliation are not acceptance gates. Prioritize normal business closure and current-contract E2E. Retain idempotency and transaction tests.
+
+Current-contract E2E evidence: commit 8fbc5c296f2c72103f04007906d083b5766ab274; CI https://github.com/coderManFans/battery-ams/actions/runs/47290867195; SDD https://github.com/coderManFans/battery-ams/actions/runs/47290867098; real Compose smoke https://github.com/coderManFans/battery-ams/actions/runs/47290867202 all successful. Direct and reserved dispatch flow verified by smoke workflow. Formal trace mapping and review remain pending; no production acceptance.
