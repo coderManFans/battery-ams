@@ -20,3 +20,5 @@ CI 47274000005 failed: all three MySQL tests errored in seed due to fk_asset_mod
 Verified b5adb21: 22 tests passed, 3 real MySQL tests, zero skipped/errors/failures. CI 47274194976 job 144843860232. Added disposable Compose smoke workflow covering inbound, transfer, direct and reserved dispatch via real HTTP and asynchronous asset projection. New workflow not yet verified.
 
 Commit 10896e2: regular CI 47277032855 and SDD 47277032850/47277026327 passed; smoke 47277032944 in progress at inspection. Added draft rollout and rollback constraints; no production approval.
+
+User scope decision: greenfield project; historical data migration rehearsal, legacy replay and existing-data reconciliation are not acceptance gates. Prioritize normal business closure and current-contract E2E. Retain idempotency and transaction tests.
