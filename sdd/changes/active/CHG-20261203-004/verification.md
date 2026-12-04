@@ -16,3 +16,5 @@ Verified commit ff0ecd385e77a059d92aef7068dae58cde71f3a7: CI https://github.com/
 CI gate commit 410d45e passed runs 47268801340/47268801345/47268791920. Added isolated MySQL 8 CI service and three integration tests using Flyway and explicit Spring JDBC transactions; require report and no skipped integration tests in CI. New CI pending; Redis/RocketMQ end-to-end not yet covered.
 
 CI 47274000005 failed: all three MySQL tests errored in seed due to fk_asset_model; 13 asset unit tests passed. Corrected tenant-scoped model fixture before inserting assets; no production schema changes. Retest pending.
+
+Verified b5adb21: 22 tests passed, 3 real MySQL tests, zero skipped/errors/failures. CI 47274194976 job 144843860232. Added disposable Compose smoke workflow covering inbound, transfer, direct and reserved dispatch via real HTTP and asynchronous asset projection. New workflow not yet verified.
