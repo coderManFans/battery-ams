@@ -3,13 +3,17 @@ import json
 import time
 import uuid
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 def api(port, path, body=None):
     request = Request(f"http://127.0.0.1:{port}/api/v1/{path}",
                       data=None if body is None else json.dumps(body).encode(),
                       headers={"Content-Type": "application/json"})
-    with urlopen(request, timeout=10) as response:
-        return json.load(response)["data"]
+    try:
+        with urlopen(request, timeout=10) as response:
+            return json.load(response)["data"]
+    except HTTPError as exc:
+        raise RuntimeError(f"{request.method} {request.full_url}: HTTP {exc.code}: {exc.read().decode(errors='replace')}") from exc
 
 def wait_asset(asset, location, version):
     deadline = time.monotonic() + 90
