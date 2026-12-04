@@ -42,6 +42,7 @@ services:
     depends_on:
       rocketmq-namesrv:
         condition: service_started
+    user: '0:0'
     command: sh -c 'cp /home/rocketmq/battery-broker.conf /tmp/battery-broker.conf && sh mqbroker -n rocketmq-namesrv:9876 -c /tmp/battery-broker.conf'
     ports:
       - "10909:10909"
