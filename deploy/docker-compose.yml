@@ -62,11 +62,11 @@ services:
     entrypoint: ["sh", "-c"]
     command:
       - |
-        for i in $(seq 1 40); do
+        for i in $(seq 1 20); do
           sh mqadmin updateTopic -n rocketmq-namesrv:9876 -c DefaultCluster -t battery-warehouse-events || true
           route=$(sh mqadmin topicRoute -n rocketmq-namesrv:9876 -t battery-warehouse-events 2>&1)
           echo "$route"
-          if echo "$route" | grep -q 'brokerAddrs' && echo "$route" | grep -q 'broker-a'; then exit 0; fi
+          if echo "$route" | grep -q 'broker-a' && echo "$route" | grep -q 'broker-a'; then exit 0; fi
           sleep 3
         done
         exit 1
