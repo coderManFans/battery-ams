@@ -1,0 +1,54 @@
+{
+  "rules": {
+    "AST-BR-003": {
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventServiceTest.java::outboundClearsLocationWithoutLifecycleMutation"
+      ],
+      "status": "partial"
+    },
+    "AST-BR-004": {
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::batchFailureRollsBackInboxAndEarlierMutation"
+      ],
+      "status": "partial"
+    },
+    "AST-BR-005": {
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventServiceTest.java::staleOutboundDoesNotClearNewerLocation"
+      ],
+      "status": "partial"
+    },
+    "WH-BR-003": {
+      "tests": [
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/messaging/OutboxServiceTest.java::movementEventsCarryPerBatteryRevisions"
+      ],
+      "status": "partial"
+    },
+    "WH-BR-007": {
+      "tests": [
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/messaging/OutboxServiceTest.java::movementEventsCarryPerBatteryRevisions"
+      ],
+      "status": "partial"
+    },
+    "EV-BR-001": {
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::duplicateDeliveryCommitsOnlyOnce"
+      ],
+      "status": "partial"
+    },
+    "EV-BR-002": {
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::concurrentDuplicateCommitsOnlyOnce",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::batchFailureRollsBackInboxAndEarlierMutation"
+      ],
+      "status": "partial"
+    },
+    "EV-BR-003": {
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventServiceTest.java::revisionGapAndEqualRevisionFail",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventServiceTest.java::wrongWarehouseDoesNotClearLocation"
+      ],
+      "status": "partial"
+    }
+  }
+}

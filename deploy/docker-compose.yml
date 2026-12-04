@@ -42,7 +42,8 @@ services:
     depends_on:
       rocketmq-namesrv:
         condition: service_started
-    command: sh mqbroker -n rocketmq-namesrv:9876 autoCreateTopicEnable=true
+    user: '0:0'
+    command: sh -c 'cp /home/rocketmq/battery-broker.conf /tmp/battery-broker.conf && sh mqbroker -n rocketmq-namesrv:9876 -c /tmp/battery-broker.conf'
     ports:
       - "10909:10909"
       - "10911:10911"
@@ -52,6 +53,16 @@ services:
       HEAP_NEWSIZE: 256M
     volumes:
       - rocketmq_data:/home/rocketmq/store
+      - ./rocketmq/broker.conf:/home/rocketmq/battery-broker.conf:ro
+  rocketmq-topic-init:
+    image: apache/rocketmq:5.3.2
+    depends_on:
+      rocketmq-broker:
+        condition: service_started
+    entrypoint: ["sh", "/home/rocketmq/init-topic.sh"]
+    volumes:
+      - ./rocketmq/init-topic.sh:/home/rocketmq/init-topic.sh:ro
+
 volumes:
   mysql_data:
   redis_data:

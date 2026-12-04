@@ -1,0 +1,1 @@
+CREATE TABLE warehouse_movement_revision (tenant_id BIGINT NOT NULL,battery_code VARCHAR(64) NOT NULL,revision BIGINT NOT NULL,PRIMARY KEY(tenant_id,battery_code)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
