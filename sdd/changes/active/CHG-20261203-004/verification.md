@@ -18,3 +18,5 @@ CI gate commit 410d45e passed runs 47268801340/47268801345/47268791920. Added is
 CI 47274000005 failed: all three MySQL tests errored in seed due to fk_asset_model; 13 asset unit tests passed. Corrected tenant-scoped model fixture before inserting assets; no production schema changes. Retest pending.
 
 Verified b5adb21: 22 tests passed, 3 real MySQL tests, zero skipped/errors/failures. CI 47274194976 job 144843860232. Added disposable Compose smoke workflow covering inbound, transfer, direct and reserved dispatch via real HTTP and asynchronous asset projection. New workflow not yet verified.
+
+Commit 10896e2: regular CI 47277032855 and SDD 47277032850/47277026327 passed; smoke 47277032944 in progress at inspection. Added draft rollout and rollback constraints; no production approval.
