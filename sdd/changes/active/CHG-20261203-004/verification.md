@@ -12,3 +12,5 @@ Fourth slice: added five mocked asset projection tests for outbound, stale revis
 Fifth slice: warehouse outbox mock tests and explicit Surefire version. Prior CI green, actual test counts not inspected. New CI and real database evidence pending.
 
 Verified commit ff0ecd385e77a059d92aef7068dae58cde71f3a7: CI https://github.com/coderManFans/battery-ams/actions/runs/47268451057/job/144824840712, Surefire 3.5.4, asset 13, warehouse 3, workorder 1, preservation 1, telemetry 1; 19 tests, zero failures/errors/skips. SDD runs 47268451178 and 47268445442 successful. Added CI report gate and artifact retention; new CI pending. Real DB/broker acceptance still pending.
+
+CI gate commit 410d45e passed runs 47268801340/47268801345/47268791920. Added isolated MySQL 8 CI service and three integration tests using Flyway and explicit Spring JDBC transactions; require report and no skipped integration tests in CI. New CI pending; Redis/RocketMQ end-to-end not yet covered.
