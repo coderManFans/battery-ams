@@ -91,6 +91,51 @@ public class WarehouseController {
     return Map.of("data",Map.of("orderNo",orderNo,"status","COMPLETED","itemCount",r.items().size()));
   }
 
+  @PostMapping("/returns")
+  @ResponseStatus(HttpStatus.CREATED)
+  @Transactional
+  public Map<String,Object> returnBatteries(@Valid @RequestBody InboundRequest r) {
+    validateInboundItems(r.items());
+    requireWarehouse(r.tenantId(),r.warehouseId());
+    if(jdbc.queryForObject("SELECT COUNT(*) FROM warehouse_location WHERE id=? AND warehouse_id=? AND tenant_id=? AND status='ACTIVE'",Integer.class,r.locationId(),r.warehouseId(),r.tenantId())==0)
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"库位不存在或不可用");
+    var ordered=r.items().stream().sorted(java.util.Comparator.comparing(BatteryLine::batteryId)).toList();
+    for(BatteryLine line:ordered) {
+      verifyReturnAsset(r.tenantId(),line);
+      var rows=jdbc.queryForList("SELECT battery_code,model_code,status FROM inventory_item WHERE tenant_id=? AND battery_id=? FOR UPDATE",r.tenantId(),line.batteryId());
+      if(rows.size()!=1 || !"DISPATCHED".equals(rows.get(0).get("status")) || !line.batteryCode().equals(rows.get(0).get("battery_code")) || !line.modelCode().equals(rows.get(0).get("model_code")))
+        throw new ResponseStatusException(HttpStatus.CONFLICT,"电池不符合归还条件: "+line.batteryCode());
+    }
+    String orderNo="RT"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase();
+    jdbc.update("INSERT INTO inbound_order(tenant_id,order_no,warehouse_id,status,operator_id) VALUES(?,?,?,'COMPLETED',?)",r.tenantId(),orderNo,r.warehouseId(),r.operatorId());
+    for(BatteryLine line:ordered) {
+      int changed=jdbc.update("UPDATE inventory_item SET warehouse_id=?,location_id=?,status='AVAILABLE',received_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND battery_id=? AND status='DISPATCHED'",r.warehouseId(),r.locationId(),r.tenantId(),line.batteryId());
+      if(changed!=1) throw new ResponseStatusException(HttpStatus.CONFLICT,"库存状态已变化");
+      jdbc.update("INSERT INTO inventory_transaction(tenant_id,transaction_no,transaction_type,battery_id,battery_code,warehouse_id,to_location_id,order_no,operator_id) VALUES(?,?,'RETURN',?,?,?,?,?,?)",r.tenantId(),UUID.randomUUID().toString(),line.batteryId(),line.batteryCode(),r.warehouseId(),r.locationId(),orderNo,r.operatorId());
+    }
+    outbox.append(r.tenantId(),"INBOUND_ORDER",orderNo,"warehouse.inbound.completed","battery-warehouse-events","INBOUND_COMPLETED",Map.of("warehouseId",r.warehouseId(),"batteryCodes",ordered.stream().map(BatteryLine::batteryCode).toList(),"itemCount",ordered.size(),"operation","RETURN"));
+    return Map.of("data",Map.of("orderNo",orderNo,"status","COMPLETED","itemCount",ordered.size()));
+  }
+
+  @org.springframework.beans.factory.annotation.Value("${ams.asset.base-url:http://localhost:8081}")
+  private String assetBaseUrl="http://localhost:8081";
+
+  private void verifyReturnAsset(long tenantId,BatteryLine line) {
+    com.fasterxml.jackson.databind.JsonNode asset;
+    try {
+      var factory=new org.springframework.http.client.SimpleClientHttpRequestFactory();
+      factory.setConnectTimeout(2000);
+      factory.setReadTimeout(3000);
+      asset=org.springframework.web.client.RestClient.builder().requestFactory(factory).baseUrl(assetBaseUrl).build()
+        .get().uri("/api/v1/assets/{id}?tenantId={tenant}",line.batteryId(),tenantId).retrieve().body(com.fasterxml.jackson.databind.JsonNode.class);
+    } catch(org.springframework.web.client.RestClientException e) {
+      throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"无法验证资产归还资格",e);
+    }
+    var row=asset==null?com.fasterxml.jackson.databind.node.MissingNode.getInstance():asset.path("data");
+    if(row.path("id").asLong(-1)!=line.batteryId() || row.path("tenantId").asLong(-1)!=tenantId || !line.batteryCode().equals(row.path("batteryCode").asText()) || !line.modelCode().equals(row.path("modelCode").asText()) || !"AVAILABLE".equals(row.path("status").asText()) || !row.path("locationId").isNull() || !row.path("locationType").isNull())
+      throw new ResponseStatusException(HttpStatus.CONFLICT,"资产不符合归还条件: "+line.batteryCode());
+  }
+
   @PostMapping("/outbound")
   @Transactional
   public Map<String,Object> outbound(@Valid @RequestBody OutboundRequest r) {
