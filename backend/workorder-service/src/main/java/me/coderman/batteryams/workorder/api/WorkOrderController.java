@@ -52,7 +52,7 @@ public class WorkOrderController {
   private boolean allowed(String from,String to){return WorkOrderWorkflow.allowed(from,to);}
   public record CreateRequest(@NotNull @Positive Long tenantId,@NotBlank String type,@Positive Long batteryId,@Size(max=64) String batteryCode,@NotBlank @Size(max=160) String title,String description,@NotBlank String priority,@NotNull @Positive Long reporterId,java.time.LocalDateTime dueAt,@Size(max=64) String requestId,@Positive Long linkedRiskId){}
   public record AssignRequest(@NotNull @Positive Long tenantId,@NotNull @Positive Long assigneeId,@NotNull @Positive Long operatorId,@Size(max=1000) String comment){}
-  public record TransitionRequest(@NotNull @Positive Long tenantId,@NotBlank String toStatus,@NotNull @Positive Long operatorId,@Size(max=1000) String comment){}
+  public record TransitionRequest(@NotNull @Positive Long tenantId,@NotBlank String toStatus,@NotNull @Positive Long operatorId,@Size(max=1000) String comment,@Positive Long resultId){}
   public record ResultRequest(@NotNull @Positive Long tenantId,@NotBlank @Size(max=64) String requestId,@NotBlank String result,@NotBlank @Size(max=1000) String findings,@NotBlank @Size(max=1000) String workPerformed,@NotNull @Positive Long operatorId){}
   public record RetryRequest(@NotNull @Positive Long tenantId){}
 }

@@ -96,7 +96,7 @@ public class WorkOrderWorkflow {
         assignee(row,r.operatorId());if(!same(row,"started_by",r.operatorId()))throw conflict("Start replay differs");return;
       }
       if("COMPLETED".equals(to)&&Set.of("COMPLETING","COMPLETED").contains(from)){
-        if(!same(row,"reviewed_by",r.operatorId()))throw conflict("Review replay differs");return;
+        if(!same(row,"reviewed_by",r.operatorId())||r.resultId()==null||!same(row,"current_result_id",r.resultId()))throw conflict("Review replay differs");return;
       }
       if(!allowed(from,to))throw conflict("Illegal transition");
       if("CANCELLED".equals(to)&&!Set.of("PENDING","ASSIGNED","ACCEPTED").contains(from))throw conflict("Cannot cancel after managed work starts");
@@ -109,6 +109,7 @@ public class WorkOrderWorkflow {
       if("WAITING_REVIEW".equals(to))throw conflict("Submit structured execution result");
       if("WAITING_REVIEW".equals(from)){
         reviewer(row,r.operatorId());
+        if(r.resultId()==null||!same(row,"current_result_id",r.resultId()))throw conflict("Review must reference current execution result");
         if(r.comment()==null||r.comment().isBlank())throw bad("Review comment required");
         var result=one(jdbc.queryForList("SELECT * FROM work_order_result WHERE tenant_id=? AND work_order_id=? AND id=? FOR UPDATE",r.tenantId(),id,row.get("current_result_id")));
         boolean approve="COMPLETED".equals(to);

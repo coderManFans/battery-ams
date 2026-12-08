@@ -1,5 +1,5 @@
 # Tasks
-- [ ] Workorder identity, results and durable workflow
-- [ ] Preservation owned hold commands and public guard
-- [ ] MySQL and E2E coverage
-- [ ] Converge and merge
+- [x] Workorder identity, results and durable workflow
+- [x] Preservation owned hold commands and public guard
+- [x] MySQL and E2E scenarios implemented
+- [ ] Verify, converge and merge
