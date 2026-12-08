@@ -33,7 +33,7 @@ public class RentalController {
   @PostMapping("/{ref}/renewals") public Map<String,Object> renew(@PathVariable String ref,@Valid @RequestBody Renew r){return Map.of("data",workflow.renew(ref,r));}
   @PostMapping("/{ref}/terminate") public ResponseEntity<Map<String,Object>> terminate(@PathVariable String ref,@Valid @RequestBody Terminate r){return response(workflow.terminate(ref,r),200);}
   @PostMapping("/{ref}/retry") public ResponseEntity<Map<String,Object>> retry(@PathVariable String ref,@Valid @RequestBody Retry r){return response(workflow.advance(r.tenantId(),ref),200);}
-  @GetMapping("/billing-scan") public Map<String,Object> billingScan(@RequestParam(defaultValue="0") long afterId,@RequestParam(defaultValue="50") int size){return Map.of("data",workflow.billingScan(afterId,size));}
+  @GetMapping("/billing-scan") public Map<String,Object> billingScan(@RequestParam(defaultValue="0") long afterId,@RequestParam(defaultValue="50") int size,@RequestParam(required=false) Long tenantId){return Map.of("data",workflow.billingScan(afterId,size,tenantId));}
   @GetMapping("/{ref}/billing-snapshot") public Map<String,Object> billingSnapshot(@PathVariable String ref,@RequestParam long tenantId){return Map.of("data",workflow.billingSnapshot(tenantId,ref));}
   @GetMapping("/{ref}") public Map<String,Object> detail(@PathVariable String ref,@RequestParam long tenantId){return Map.of("data",workflow.detail(tenantId,ref));}
   @GetMapping public Map<String,Object> list(@RequestParam long tenantId,@RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="20") int size){return workflow.list(tenantId,page,size);}
@@ -66,9 +66,11 @@ class RentalWorkflow {
     if(tenant<=0||page<1||size<1||size>200)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid paging");
     return Map.of("data",jdbc.queryForList(VIEW+" WHERE tenant_id=? ORDER BY id DESC LIMIT ? OFFSET ?",tenant,size,(long)(page-1)*size),"page",page,"size",size,"total",jdbc.queryForObject("SELECT COUNT(*) FROM rental_order WHERE tenant_id=?",Long.class,tenant));
   }
-  List<Map<String,Object>> billingScan(long afterId,int size){
-    if(afterId<0||size<1||size>200)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid scan cursor");
-    return jdbc.queryForList("SELECT id,tenant_id AS tenantId,rental_ref AS rentalRef FROM rental_order WHERE id>? AND status IN ('ACTIVE','RETURNING','TERMINATED') ORDER BY id LIMIT ?",afterId,size);
+  List<Map<String,Object>> billingScan(long afterId,int size){return billingScan(afterId,size,null);}
+  List<Map<String,Object>> billingScan(long afterId,int size,Long tenant){
+    if(afterId<0||size<1||size>200||tenant!=null&&tenant<=0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid scan cursor");
+    String base="SELECT id,tenant_id AS tenantId,rental_ref AS rentalRef FROM rental_order WHERE id>? AND status IN ('ACTIVE','RETURNING','TERMINATED')";
+    return tenant==null?jdbc.queryForList(base+" ORDER BY id LIMIT ?",afterId,size):jdbc.queryForList(base+" AND tenant_id=? ORDER BY id LIMIT ?",afterId,tenant,size);
   }
   Map<String,Object> billingSnapshot(long tenant,String ref){
     return tx.execute(s->{

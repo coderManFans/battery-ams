@@ -34,14 +34,15 @@ public class RentalBillingSource {
       return new Snapshot(tenant,ref,row.path("customerId").asLong(-1),row.path("modelCode").asText(),row.path("status").asText(),date(row,"startDate"),date(row,"endDate"),row.path("initialDays").asInt(-1),row.path("revision").asLong(-1),row.path("terminatedDate").isNull()?null:date(row,"terminatedDate"),date(row,"asOfDate"),List.copyOf(renewals));
     }catch(RuntimeException e){throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Invalid rental snapshot",e);}
   }
-  public List<Scan> scan(long after){
-    var rows=read("/api/v1/rentals/billing-scan?afterId={after}&size=50",after);
+  public List<Scan> scan(long after){return scan(after,null,50);}
+  public List<Scan> scan(long after,Long tenant,int size){
+    var rows=tenant==null?read("/api/v1/rentals/billing-scan?afterId={after}&size={size}",after,size):read("/api/v1/rentals/billing-scan?afterId={after}&size={size}&tenantId={tenant}",after,size,tenant);
     if(!rows.isArray())throw new IllegalStateException("Invalid scan");
     var result=new ArrayList<Scan>();long last=after;
     for(var row:rows){
-      long id=row.path("id").asLong(-1),tenant=row.path("tenantId").asLong(-1);String ref=row.path("rentalRef").asText();
-      if(id<=last||tenant<=0||ref.isBlank())throw new IllegalStateException("Invalid scan entry");
-      result.add(new Scan(id,tenant,ref));last=id;
+      long id=row.path("id").asLong(-1),owner=row.path("tenantId").asLong(-1);String ref=row.path("rentalRef").asText();
+      if(id<=last||owner<=0||ref.isBlank()||tenant!=null&&owner!=tenant||result.size()>=size)throw new IllegalStateException("Invalid scan entry");
+      result.add(new Scan(id,owner,ref));last=id;
     }
     return result;
   }

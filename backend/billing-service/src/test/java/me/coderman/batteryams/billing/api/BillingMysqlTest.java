@@ -30,7 +30,7 @@ class BillingMysqlTest {
     jdbc=new JdbcTemplate(ds);tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
   }
   @BeforeEach void setup(){
-    for(String table:List.of("billing_allocation","billing_credit","billing_payment","billing_refund","billing_bill","billing_account","billing_sync_error","billing_tariff"))
+    for(String table:List.of("billing_allocation","billing_credit","billing_payment","billing_refund","billing_bill","billing_account","billing_sync_error","billing_job_run","billing_tariff"))
       jdbc.update("DELETE FROM "+table+" WHERE tenant_id IN (?,?)",T,T+1);
     source=mock(RentalBillingSource.class);billing=new BillingService(jdbc,tx,source);
   }
@@ -91,8 +91,8 @@ class BillingMysqlTest {
   }
   @Test void manualFeesAndCreditsHaveStrictReplayAndLimits(){
     active();var first=sync();long deposit=n(bill(first,"SECURITY_DEPOSIT"),"id");
-    for(var subtype:List.of("TRANSPORT","MAINTENANCE","INSPECTION","DAMAGE","LOSS"))billing.manualFee(REF,fee(subtype,subtype,500));
-    billing.manualFee(REF,fee("DAMAGE","DAMAGE",500));assertEquals(8,count("billing_bill"));
+    for(var subtype:List.of("TRANSPORT","MAINTENANCE","INSPECTION","DAMAGE","LOSS","DELIVERY","PICKUP","CHARGING","BATTERY_SWAP","REPAIR"))billing.manualFee(REF,fee(subtype,subtype,500));
+    billing.manualFee(REF,fee("DAMAGE","DAMAGE",500));assertEquals(13,count("billing_bill"));
     assertThrows(ResponseStatusException.class,()->billing.manualFee(REF,fee("DAMAGE","DAMAGE",501)));
     assertThrows(ResponseStatusException.class,()->billing.manualFee(REF,fee("bad","INITIAL_RENT",100)));
     long damage=n(bill(row(),"DAMAGE"),"id");
@@ -100,7 +100,7 @@ class BillingMysqlTest {
     assertEquals(1,count("billing_credit"));assertEquals(200,n(row(),"creditFen"));
     assertThrows(ResponseStatusException.class,()->billing.credit(REF,credit("OVER",damage,301)));
     assertThrows(ResponseStatusException.class,()->billing.credit(REF,credit("DEPOSIT",deposit,100)));
-    assertEquals(26300,n(row(),"outstandingFen"));
+    assertEquals(28800,n(row(),"outstandingFen"));
     assertThrows(ResponseStatusException.class,()->billing.statement(T+1,REF));
   }
   @Test void orderPaymentAutoBillsAndAllocatesAndFailedPaymentHasNoCash(){
@@ -160,5 +160,33 @@ class BillingMysqlTest {
     assertEquals(369,count("billing_bill"));assertEquals(true,row().get("catchupPending"));
     sync();assertEquals(402,count("billing_bill"));assertEquals(false,row().get("catchupPending"));
     assertEquals(1000+21000+399*1500L,n(row(),"totalChargeFen"));
+  }
+
+  @Test void manualBatchAuditIsTenantScopedAndFailedRunsAreVisible(){
+    active();
+    when(source.scan(0,T,10)).thenReturn(List.of(new RentalBillingSource.Scan(1,T,REF)));
+    var run=billing.manualBatch(new BillingController.Batch(T,0L,10,1L));
+    assertEquals("SUCCESS",run.get("status"));assertEquals(1,n(run,"succeeded"));
+    assertEquals("MANUAL_BATCH",bill(row(),"INITIAL_RENT").get("origin"));
+    assertEquals(1,billing.jobRuns(T).size());assertTrue(billing.jobRuns(T+1).isEmpty());
+    when(source.scan(1,T,10)).thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
+    var failed=billing.manualBatch(new BillingController.Batch(T,1L,10,1L));
+    assertEquals("FAILED",failed.get("status"));assertNotNull(failed.get("lastError"));
+    when(source.scan(0,T,10)).thenReturn(List.of(new RentalBillingSource.Scan(2,T+1,"OTHER")));
+    assertEquals("FAILED",billing.manualBatch(new BillingController.Batch(T,0L,10,1L)).get("status"));
+    assertEquals(3,count("billing_bill"));
+    when(source.scan(0)).thenReturn(List.of(new RentalBillingSource.Scan(1,T,REF)));
+    billing.scan();assertEquals("SCHEDULED",billing.jobRuns(T).get(0).get("triggerType"));
+    assertEquals(3,count("billing_bill"));
+  }
+  @Test void fullyWaivedBillIsClearedNotPaidAndAccountingReconciles(){
+    active();sync();billing.manualFee(REF,fee("repair","REPAIR",500));
+    long id=n(bill(row(),"REPAIR"),"id");
+    billing.credit(REF,new BillingController.Credit(T,"waive",id,"WAIVER",500L,"Approved",2L));
+    var a=row();assertEquals("CLEARED",bill(a,"REPAIR").get("status"));
+    assertEquals(0,n(bill(a,"REPAIR"),"paidFen"));
+    assertEquals(n(a,"totalChargeFen"),n(a,"paidFen")+n(a,"creditFen")+n(a,"outstandingFen"));
+    assertEquals(4000,n(a,"netRevenueReceivableFen"));assertEquals(4000,n(a,"revenueOutstandingFen"));
+    assertEquals(17,BillingService.feeTypes().size());
   }
 }

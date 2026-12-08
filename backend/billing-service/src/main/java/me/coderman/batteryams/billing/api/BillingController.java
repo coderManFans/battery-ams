@@ -13,6 +13,7 @@ public class BillingController {
   private final BillingService billing;
   public BillingController(BillingService billing){this.billing=billing;}
   public record Tenant(@NotNull @Positive Long tenantId){}
+  public record Batch(@NotNull @Positive Long tenantId,@NotNull @PositiveOrZero Long afterId,@NotNull @Min(1) @Max(10) Integer size,@NotNull @Positive Long operatorId){}
   public record Tariff(@NotNull @Positive Long tenantId,@NotBlank @Size(max=64) String modelCode,@NotNull LocalDate effectiveDate,
     @NotNull @Positive @Max(1000000000L) Long dailyFen,@NotNull @Positive @Max(1000000000L) Long overdueDailyFen,
     @NotNull @PositiveOrZero @Max(1000000000L) Long depositFen,@NotNull @PositiveOrZero @Max(1000000000L) Long activationFen,@NotNull @Positive Long operatorId){}
@@ -29,6 +30,8 @@ public class BillingController {
   @PostMapping("/rentals/{ref}/sync") public Map<String,Object> sync(@PathVariable String ref,@Valid @RequestBody Tenant c){return Map.of("data",billing.sync(c.tenantId(),ref,"MANUAL_SYNC"));}
   @GetMapping("/rentals/{ref}") public Map<String,Object> detail(@PathVariable String ref,@RequestParam long tenantId){return Map.of("data",billing.statement(tenantId,ref));}
   @GetMapping("/accounts") public Map<String,Object> accounts(@RequestParam long tenantId,@RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="20") int size){return billing.accounts(tenantId,page,size);}
+  @PostMapping("/batches") public Map<String,Object> batch(@Valid @RequestBody Batch c){return Map.of("data",billing.manualBatch(c));}
+  @GetMapping("/job-runs") public Map<String,Object> runs(@RequestParam long tenantId){return Map.of("data",billing.jobRuns(tenantId));}
   @GetMapping("/sync-errors") public Map<String,Object> errors(@RequestParam long tenantId){return Map.of("data",billing.errors(tenantId));}
   @PostMapping("/rentals/{ref}/fees") public Map<String,Object> fee(@PathVariable String ref,@Valid @RequestBody Fee c){return Map.of("data",billing.manualFee(ref,c));}
   @PostMapping("/rentals/{ref}/credits") public Map<String,Object> credit(@PathVariable String ref,@Valid @RequestBody Credit c){return Map.of("data",billing.credit(ref,c));}

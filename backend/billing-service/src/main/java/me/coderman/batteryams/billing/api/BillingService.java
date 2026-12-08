@@ -16,14 +16,18 @@ public class BillingService {
   private final RentalBillingSource source;
   private long cursor=0;
   public BillingService(JdbcTemplate jdbc,TransactionTemplate tx,RentalBillingSource source){this.jdbc=jdbc;this.tx=tx;this.source=source;}
-  private static final Map<String,String> MANUAL=Map.of("TRANSPORT","SERVICE","MAINTENANCE","SERVICE","INSPECTION","SERVICE","DAMAGE","COMPENSATION","LOSS","COMPENSATION");
+  private static final Map<String,String> MANUAL=Map.of("TRANSPORT","SERVICE","DELIVERY","SERVICE","PICKUP","SERVICE","MAINTENANCE","SERVICE","INSPECTION","SERVICE","REPAIR","SERVICE","CHARGING","SERVICE","BATTERY_SWAP","SERVICE","DAMAGE","COMPENSATION","LOSS","COMPENSATION");
+  private static final Map<String,String> NAMES=Map.ofEntries(Map.entry("INITIAL_RENT","首租租金"),Map.entry("RENEWAL_RENT","续租租金"),Map.entry("OVERDUE_RENT","逾期占用费"),Map.entry("SECURITY_DEPOSIT","履约押金"),Map.entry("ACTIVATION","开通服务费"),Map.entry("TRANSPORT","运输费"),Map.entry("DELIVERY","配送费"),Map.entry("PICKUP","取回费"),Map.entry("MAINTENANCE","维护费"),Map.entry("INSPECTION","巡检费"),Map.entry("REPAIR","维修费"),Map.entry("CHARGING","充电服务费"),Map.entry("BATTERY_SWAP","换电服务费"),Map.entry("DAMAGE","损坏赔偿"),Map.entry("LOSS","丢失赔偿"),Map.entry("DISCOUNT","优惠"),Map.entry("WAIVER","减免"));
+  private static Map<String,Object> item(String type,String subtype,String direction,String entry,String unit){
+    return Map.of("feeItemCode",subtype,"feeItemName",NAMES.get(subtype),"feeType",type,"feeSubtype",subtype,"direction",direction,"entry",entry,"unit",unit);
+  }
   static List<Map<String,Object>> feeTypes(){
     var result=new ArrayList<Map<String,Object>>();
-    for(String s:List.of("INITIAL_RENT","RENEWAL_RENT","OVERDUE_RENT"))result.add(Map.of("feeType","RENTAL","feeSubtype",s,"direction","CHARGE","entry","AUTO"));
-    result.add(Map.of("feeType","DEPOSIT","feeSubtype","SECURITY_DEPOSIT","direction","CHARGE","entry","AUTO"));
-    result.add(Map.of("feeType","SERVICE","feeSubtype","ACTIVATION","direction","CHARGE","entry","AUTO"));
-    MANUAL.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e->result.add(Map.of("feeType",e.getValue(),"feeSubtype",e.getKey(),"direction","CHARGE","entry","MANUAL")));
-    for(String s:List.of("DISCOUNT","WAIVER"))result.add(Map.of("feeType","ADJUSTMENT","feeSubtype",s,"direction","CREDIT","entry","MANUAL"));
+    for(String s:List.of("INITIAL_RENT","RENEWAL_RENT","OVERDUE_RENT"))result.add(item("RENTAL",s,"CHARGE","AUTO","DAY"));
+    result.add(item("DEPOSIT","SECURITY_DEPOSIT","CHARGE","AUTO","ORDER"));
+    result.add(item("SERVICE","ACTIVATION","CHARGE","AUTO","ORDER"));
+    MANUAL.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e->result.add(item(e.getValue(),e.getKey(),"CHARGE","MANUAL","AMOUNT")));
+    for(String s:List.of("DISCOUNT","WAIVER"))result.add(item("ADJUSTMENT",s,"CREDIT","MANUAL","AMOUNT"));
     return result;
   }
   private ResponseStatusException bad(String s){return new ResponseStatusException(HttpStatus.BAD_REQUEST,s);}
@@ -107,16 +111,46 @@ public class BillingService {
       jdbc.update("INSERT INTO billing_sync_error(tenant_id,rental_ref,last_error) VALUES(?,?,?) ON DUPLICATE KEY UPDATE last_error=VALUES(last_error)",tenant,ref,err.substring(0,Math.min(err.length(),500)));throw e;
     }
   }
+  private String startRun(long tenant,String trigger,long operator,long after){
+    String run=UUID.randomUUID().toString();
+    jdbc.update("INSERT INTO billing_job_run(tenant_id,run_no,trigger_type,operator_id,start_cursor,next_cursor,status) VALUES(?,?,?,?,?,?,'RUNNING')",tenant,run,trigger,operator,after,after);
+    return run;
+  }
+  private void finishRun(long tenant,String run,long next,int scanned,int ok,int failed,String error){
+    String status=error!=null||failed>0&&ok==0?"FAILED":failed>0?"PARTIAL":"SUCCESS";
+    jdbc.update("UPDATE billing_job_run SET next_cursor=?,scanned=?,succeeded=?,failed=?,status=?,last_error=?,finished_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND run_no=?",next,scanned,ok,failed,status,error,tenant,run);
+  }
+  private Map<String,Object> runDetail(long tenant,String run){
+    return one(jdbc.queryForList("SELECT run_no AS runNo,trigger_type AS triggerType,operator_id AS operatorId,start_cursor AS startCursor,next_cursor AS nextCursor,scanned,succeeded,failed,status,last_error AS lastError,started_at AS startedAt,finished_at AS finishedAt FROM billing_job_run WHERE tenant_id=? AND run_no=?",tenant,run));
+  }
+  private void processRun(long tenant,String run,long after,List<RentalBillingSource.Scan> entries,String trigger){
+    if(entries.stream().anyMatch(x->x.tenantId()!=tenant)){finishRun(tenant,run,after,0,0,0,"Tenant mismatch in source scan");return;}
+    long next=after;int ok=0,failed=0;
+    for(var entry:entries){
+      try{sync(tenant,entry.rentalRef(),trigger);ok++;}
+      catch(RuntimeException e){failed++;org.slf4j.LoggerFactory.getLogger(BillingService.class).warn("Billing sync pending: {}",entry.rentalRef());}
+      next=entry.id();
+    }
+    finishRun(tenant,run,next,entries.size(),ok,failed,null);
+  }
+  public Map<String,Object> manualBatch(BillingController.Batch c){
+    String run=startRun(c.tenantId(),"MANUAL_BATCH",c.operatorId(),c.afterId());
+    try{processRun(c.tenantId(),run,c.afterId(),source.scan(c.afterId(),c.tenantId(),c.size()),"MANUAL_BATCH");}
+    catch(RuntimeException e){finishRun(c.tenantId(),run,c.afterId(),0,0,0,"Rental billing scan unavailable");}
+    var result=runDetail(c.tenantId(),run);result.put("hasMore",n(result,"scanned")==c.size());return result;
+  }
+  public List<Map<String,Object>> jobRuns(long tenant){return jdbc.queryForList("SELECT run_no AS runNo,trigger_type AS triggerType,operator_id AS operatorId,start_cursor AS startCursor,next_cursor AS nextCursor,scanned,succeeded,failed,status,last_error AS lastError,started_at AS startedAt,finished_at AS finishedAt FROM billing_job_run WHERE tenant_id=? ORDER BY id DESC LIMIT 200",tenant);}
   @Scheduled(fixedDelayString="${billing.scan-delay-ms:5000}")
   public synchronized void scan(){
     try{
       var page=source.scan(cursor);
-      for(var entry:page){
-        try{sync(entry.tenantId(),entry.rentalRef(),"SCHEDULED");}
-        catch(RuntimeException e){org.slf4j.LoggerFactory.getLogger(BillingService.class).warn("Billing sync pending: {}",entry.rentalRef());}
-        cursor=entry.id();
+      var groups=new LinkedHashMap<Long,List<RentalBillingSource.Scan>>();
+      for(var entry:page)groups.computeIfAbsent(entry.tenantId(),key->new ArrayList<>()).add(entry);
+      for(var group:groups.entrySet()){
+        long tenant=group.getKey();String run=startRun(tenant,"SCHEDULED",0,cursor);
+        processRun(tenant,run,cursor,group.getValue(),"SCHEDULED");
       }
-      if(page.size()<50)cursor=0;
+      cursor=page.size()<50?0:page.get(page.size()-1).id();
     }catch(RuntimeException e){org.slf4j.LoggerFactory.getLogger(BillingService.class).warn("Rental billing scan unavailable: {}",e.getMessage());}
   }
   public List<Map<String,Object>> errors(long tenant){return jdbc.queryForList("SELECT rental_ref AS rentalRef,last_error AS lastError,updated_at AS updatedAt FROM billing_sync_error WHERE tenant_id=? ORDER BY updated_at DESC LIMIT 200",tenant);}
@@ -127,7 +161,8 @@ public class BillingService {
       long balance=n(b,"amountFen")-n(b,"paidFen")-n(b,"creditFen");
       if(balance<0)throw new IllegalStateException("Negative bill balance");
       b.put("outstandingFen",balance);
-      b.put("status",balance==0?"PAID":n(b,"paidFen")+n(b,"creditFen")>0?"PARTIAL":"UNPAID");
+      b.put("status",balance==0?(n(b,"creditFen")>0?"CLEARED":"PAID"):n(b,"paidFen")+n(b,"creditFen")>0?"PARTIAL":"UNPAID");
+      b.put("feeItemCode",b.get("feeSubtype"));b.put("feeItemName",NAMES.get((String)b.get("feeSubtype")));
     }
     return rows;
   }
@@ -142,7 +177,7 @@ public class BillingService {
     long refunded=sum("SELECT COALESCE(SUM(amount_fen),0) FROM billing_refund WHERE tenant_id=? AND account_id=?",tenant,id);
     var result=new LinkedHashMap<String,Object>();
     result.put("rentalRef",a.get("rental_ref"));result.put("customerId",a.get("customer_id"));result.put("modelCode",a.get("model_code"));result.put("status",a.get("status"));result.put("rentalStatus",a.get("rental_status"));result.put("currency","CNY");result.put("startDate",a.get("start_date"));result.put("endDate",a.get("end_date"));result.put("terminatedDate",a.get("terminated_date"));result.put("asOfDate",a.get("as_of_date"));result.put("sourceRevision",a.get("source_revision"));result.put("catchupPending",a.get("catchup_pending"));result.put("tariffId",a.get("tariff_id"));result.put("tariff",Map.of("dailyFen",n(a,"daily_fen"),"overdueDailyFen",n(a,"overdue_daily_fen"),"depositFen",n(a,"deposit_fen"),"activationFen",n(a,"activation_fen")));
-    result.put("revenueChargeFen",rent);result.put("depositChargeFen",deposit);result.put("totalChargeFen",Math.addExact(rent,deposit));result.put("creditFen",credit);result.put("paidFen",paid);result.put("depositPaidFen",depositPaid);result.put("outstandingFen",outstanding);result.put("refundedFen",refunded);result.put("depositLiabilityFen",depositPaid-refunded);result.put("netReceivedFen",paid-refunded);result.put("settlementRef",a.get("settlement_ref"));
+    result.put("revenueChargeFen",rent);result.put("netRevenueReceivableFen",rent-credit);result.put("revenuePaidFen",paid-depositPaid);result.put("revenueOutstandingFen",rent-credit-(paid-depositPaid));result.put("depositChargeFen",deposit);result.put("totalChargeFen",Math.addExact(rent,deposit));result.put("creditFen",credit);result.put("paidFen",paid);result.put("depositPaidFen",depositPaid);result.put("outstandingFen",outstanding);result.put("refundedFen",refunded);result.put("depositLiabilityFen",depositPaid-refunded);result.put("netReceivedFen",paid-refunded);result.put("settlementRef",a.get("settlement_ref"));
     result.put("bills",rows);
     result.put("payments",jdbc.queryForList("SELECT id,payment_ref AS paymentRef,target_bill_id AS targetBillId,origin,amount_fen AS amountFen,status,operator_id AS operatorId,created_at AS createdAt FROM billing_payment WHERE tenant_id=? AND account_id=? ORDER BY id",tenant,id));
     result.put("allocations",jdbc.queryForList("SELECT payment_id AS paymentId,bill_id AS billId,amount_fen AS amountFen FROM billing_allocation WHERE tenant_id=? AND account_id=? ORDER BY id",tenant,id));
@@ -185,6 +220,7 @@ public class BillingService {
     if(!same(row,"account_id",id)||!same(row,"target_bill_id",target)||!same(row,"amount_fen",c.amountFen())||!same(row,"operator_id",c.operatorId())||!origin.equals(row.get("origin"))||!c.status().equals(row.get("status")))throw conflict("Payment replay differs");
   }
   public Map<String,Object> orderPayment(String ref,BillingController.Payment c){
+    if(!Set.of("SUCCESS","FAILED").contains(c.status())||c.amountFen()<=0)throw bad("Invalid simulated payment");
     if(prior(c).isEmpty()&&"NOT_BILLABLE".equals(sync(c.tenantId(),ref,"ORDER_PAYMENT").get("status")))throw conflict("Rental activation not confirmed");
     return payment(ref,null,"ORDER_PAYMENT",c);
   }
