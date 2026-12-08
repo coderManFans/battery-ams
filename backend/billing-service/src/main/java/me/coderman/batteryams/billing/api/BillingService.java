@@ -154,7 +154,7 @@ public class BillingService {
     }catch(RuntimeException e){org.slf4j.LoggerFactory.getLogger(BillingService.class).warn("Rental billing scan unavailable: {}",e.getMessage());}
   }
   public List<Map<String,Object>> errors(long tenant){return jdbc.queryForList("SELECT rental_ref AS rentalRef,last_error AS lastError,updated_at AS updatedAt FROM billing_sync_error WHERE tenant_id=? ORDER BY updated_at DESC LIMIT 200",tenant);}
-  private static final String BILL_VIEW="SELECT b.id,b.source_key AS sourceKey,b.fee_type AS feeType,b.fee_subtype AS feeSubtype,b.origin,b.quantity,b.unit_fen AS unitFen,b.amount_fen AS amountFen,b.period_start AS periodStart,b.period_end AS periodEnd,b.reason,b.operator_id AS operatorId,COALESCE((SELECT SUM(a.amount_fen) FROM billing_allocation a WHERE a.tenant_id=b.tenant_id AND a.account_id=b.account_id AND a.bill_id=b.id),0) AS paidFen,COALESCE((SELECT SUM(c.amount_fen) FROM billing_credit c WHERE c.tenant_id=b.tenant_id AND c.account_id=b.account_id AND c.bill_id=b.id),0) AS creditFen FROM billing_bill b WHERE b.tenant_id=? AND b.account_id=?";
+  private static final String BILL_VIEW="SELECT b.id,b.source_key AS sourceKey,b.fee_type AS feeType,b.fee_subtype AS feeSubtype,b.origin,b.quantity,b.unit_fen AS unitFen,b.amount_fen AS amountFen,b.period_start AS periodStart,b.period_end AS periodEnd,b.reason,b.operator_id AS operatorId,(COALESCE((SELECT SUM(a.amount_fen) FROM billing_allocation a WHERE a.tenant_id=b.tenant_id AND a.account_id=b.account_id AND a.bill_id=b.id),0)-COALESCE((SELECT SUM(ra.amount_fen) FROM billing_refund_allocation ra JOIN billing_refund_request rr ON rr.id=ra.request_id AND rr.tenant_id=ra.tenant_id JOIN billing_allocation al ON al.id=ra.allocation_id AND al.tenant_id=ra.tenant_id WHERE rr.status='SUCCEEDED' AND rr.account_id=b.account_id AND al.bill_id=b.id AND al.tenant_id=b.tenant_id),0)) AS paidFen,COALESCE((SELECT SUM(c.amount_fen) FROM billing_credit c WHERE c.tenant_id=b.tenant_id AND c.account_id=b.account_id AND c.bill_id=b.id),0) AS creditFen FROM billing_bill b WHERE b.tenant_id=? AND b.account_id=?";
   private List<Map<String,Object>> bills(long tenant,long account){
     var rows=jdbc.queryForList(BILL_VIEW+" ORDER BY b.id",tenant,account);
     for(var b:rows){
@@ -182,6 +182,8 @@ public class BillingService {
     result.put("payments",jdbc.queryForList("SELECT id,payment_ref AS paymentRef,target_bill_id AS targetBillId,origin,amount_fen AS amountFen,status,operator_id AS operatorId,created_at AS createdAt FROM billing_payment WHERE tenant_id=? AND account_id=? ORDER BY id",tenant,id));
     result.put("allocations",jdbc.queryForList("SELECT payment_id AS paymentId,bill_id AS billId,amount_fen AS amountFen FROM billing_allocation WHERE tenant_id=? AND account_id=? ORDER BY id",tenant,id));
     result.put("credits",jdbc.queryForList("SELECT id,bill_id AS billId,request_id AS requestId,fee_subtype AS feeSubtype,amount_fen AS amountFen,reason,operator_id AS operatorId FROM billing_credit WHERE tenant_id=? AND account_id=? ORDER BY id",tenant,id));
+    result.put("generalRefunds",jdbc.queryForList("SELECT request_ref AS requestRef,amount_fen AS amountFen,status FROM billing_refund_request WHERE tenant_id=? AND account_id=? ORDER BY id",tenant,id));
+    result.put("generalRefundedFen",sum("SELECT COALESCE(SUM(amount_fen),0) FROM billing_refund_request WHERE tenant_id=? AND account_id=? AND status='SUCCEEDED'",tenant,id));
     result.put("refunds",jdbc.queryForList("SELECT settlement_ref AS settlementRef,amount_fen AS amountFen,status,operator_id AS operatorId FROM billing_refund WHERE tenant_id=? AND account_id=?",tenant,id));
     return result;
   }
@@ -263,6 +265,7 @@ public class BillingService {
       if(!"TERMINATED".equals(a.get("rental_status"))||pending(a))throw conflict("Rental not fully terminated/billed");
       var statement=statementLocked(a);
       if(n(statement,"outstandingFen")!=0)throw conflict("Unpaid bills remain");
+      if(sum("SELECT COUNT(*) FROM billing_refund_request WHERE tenant_id=? AND account_id=? AND status IN ('REQUESTED','APPROVED')",c.tenantId(),id)>0)throw conflict("Pending refund requests remain");
       long deposit=n(statement,"depositPaidFen");
       if(deposit>0)jdbc.update("INSERT INTO billing_refund(tenant_id,account_id,settlement_ref,amount_fen,operator_id) VALUES(?,?,?,?,?)",c.tenantId(),id,c.settlementRef(),deposit,c.operatorId());
       jdbc.update("UPDATE billing_account SET status='SETTLED',settlement_ref=?,settled_by=?,settled_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND id=?",c.settlementRef(),c.operatorId(),c.tenantId(),id);
