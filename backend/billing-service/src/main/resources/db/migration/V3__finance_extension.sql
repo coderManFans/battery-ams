@@ -1,7 +1,7 @@
 CREATE TABLE billing_refund_request (
  id BIGINT AUTO_INCREMENT PRIMARY KEY, tenant_id BIGINT NOT NULL, account_id BIGINT NOT NULL,
  payment_id BIGINT NOT NULL, request_ref VARCHAR(64) NOT NULL, amount_fen BIGINT NOT NULL,
- reason VARCHAR(500) NOT NULL, requested_by BIGINT NOT NULL, reviewed_by BIGINT NULL,
+ reason VARCHAR(500) NOT NULL, requested_by BIGINT NOT NULL, reviewed_by BIGINT NULL, executed_by BIGINT NULL, executed_at DATETIME(3) NULL,
  status VARCHAR(16) NOT NULL DEFAULT 'REQUESTED', created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
  UNIQUE KEY uk_refund_request(tenant_id,request_ref), KEY idx_refund_payment(tenant_id,payment_id,status),
