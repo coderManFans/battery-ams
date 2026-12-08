@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "BIL-BR-001": {
+      "status": "gap",
+      "tests": []
+    },
+    "BIL-BR-002": {
+      "status": "gap",
+      "tests": []
+    },
+    "BIL-BR-003": {
+      "status": "gap",
+      "tests": []
+    },
+    "BIL-BR-004": {
+      "status": "gap",
+      "tests": []
+    },
+    "BIL-BR-005": {
+      "status": "gap",
+      "tests": []
+    },
+    "BIL-BR-006": {
+      "status": "gap",
+      "tests": []
+    },
+    "BIL-BR-007": {
+      "status": "gap",
+      "tests": []
+    },
+    "BIL-BR-008": {
+      "status": "gap",
+      "tests": []
+    },
+    "BIL-BR-009": {
+      "status": "gap",
+      "tests": []
+    },
+    "BIL-BR-010": {
+      "status": "gap",
+      "tests": []
+    }
+  }
+}
