@@ -12,9 +12,9 @@ Source: backend/preservation-service/src/main/java/me/coderman/batteryams/preser
 - PRS-BR-008: inspect: PASS/ATTENTION/FAIL only
 
 ## Open decisions
-Freeze/resolve only updates local database in reviewed controller; cross-service asset lifecycle and multiple simultaneous freezes need design.
+Historical rules 004–007 describe the old local-only behavior; current behavior is governed by verified rules 009–014. Verified at 89955e92c50c9b3bf690df06e62cc7b6a78c0dcf.
 
-## Proposed freeze integration (CHG-20261208-007)
+## Verified freeze integration (CHG-20261208-007)
 - PRS-BR-009: Freeze validates same-tenant linked asset identity, persists FREEZING and one risk-specific freeze record before remote commands. FROZEN only after warehouse hold and asset freeze receipts; duplicate identical request resumes, conflicting parameters reject.
 - PRS-BR-010: Asset freeze holds are per risk. First hold captures AVAILABLE or IN_SERVICE lifecycle, moves asset to FROZEN, preserves rental reference/location, records history; multiple holds coexist. Last release restores captured lifecycle; duplicate commands do not repeat effects.
 - PRS-BR-011: Warehouse hold gate serializes with new inbound, outbound, transfer, reservation, reserved dispatch, return and rental claim; held batteries cannot move by new commands. Inventory status stays separate; release/expiry of reservations allowed. Previously committed movement may project while frozen without thawing it.

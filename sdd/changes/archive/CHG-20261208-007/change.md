@@ -1,2 +1,4 @@
 # Specify / Clarify
 User authorized full SDD delivery of roadmap item 04. MVP assumptions: freeze only AVAILABLE/IN_SERVICE (or already managed FROZEN); no adoption of legacy manual freezes, no new manual freeze outside preservation. Multiple risks hold independently; resolve last restores captured state. Rental stays active, renewal is contractual, physical return waits. No telemetry automatic risk generation or workorder/billing integration. Warehouse hold is independent of inventory status; previously committed movement may still project. These are implementation defaults, not separately user-confirmed business policy.
+
+Scoped acceptance passed at 89955e92c50c9b3bf690df06e62cc7b6a78c0dcf. User authorized complete delivery. Warehouse hold precedes asset freeze; release reverses order. Permanent participant conflicts remain pending; no claim of distributed atomicity.

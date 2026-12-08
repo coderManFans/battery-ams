@@ -20,3 +20,5 @@ Versionless arrival is restricted to revision zero; versionless outbound is inbo
 
 ## Rental return extension (CHG-20261208-006)
 The current RETURN payload optionally carries rentalRef for a rental-authorized return. Asset projection requires the same reference and eligible AVAILABLE unassigned asset; atomically clears ownership and inserts a durable RETURNED receipt. Ordinary inbound/return cannot overwrite a rental-owned asset. Existing eventVersion=1 and per-battery revision/inbox rules remain. See rental spec RNT-BR-004/005.
+
+Managed freeze (PRS-BR-011): already committed versioned movement can project with captured AVAILABLE state without removing FROZEN; rental return can clear rental reference and persist receipt while preserving freeze.
