@@ -25,7 +25,7 @@ public class PreservationController {
     String where=" WHERE tenant_id=?"+(status==null||status.isBlank()?"":" AND status=?");
     Object[] args=status==null||status.isBlank()?new Object[]{tenantId}:new Object[]{tenantId,status};
     Long total=jdbc.queryForObject("SELECT COUNT(*) FROM risk_event"+where,args,Long.class);
-    var rows=jdbc.queryForList("SELECT id,risk_no AS riskNo,battery_id AS batteryId,battery_code AS batteryCode,risk_type AS riskType,severity,source,description,status,last_error AS lastError,reported_by AS reportedBy,created_at AS createdAt FROM risk_event"+where+" ORDER BY created_at DESC LIMIT ? OFFSET ?",append(args,size,(page-1)*size));
+    var rows=jdbc.queryForList("SELECT id,risk_no AS riskNo,battery_id AS batteryId,battery_code AS batteryCode,risk_type AS riskType,severity,source,source_ref AS sourceRef,description,status,last_error AS lastError,reported_by AS reportedBy,created_at AS createdAt FROM risk_event"+where+" ORDER BY created_at DESC LIMIT ? OFFSET ?",append(args,size,(page-1)*size));
     return Map.of("data",rows,"page",page,"size",size,"total",total==null?0:total);
   }
 
