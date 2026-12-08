@@ -73,7 +73,7 @@ class RentalWorkflow {
   private void preflight(Runnable r){
     try{r.run();}
     catch(HttpClientErrorException e){throw new ResponseStatusException(HttpStatus.CONFLICT,"Participant rejected eligibility",e);}
-    catch(RestClientException e){throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Participant unavailable",e);}
+    catch(RestClientException|IllegalStateException e){throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Participant unavailable",e);}
   }
   private List<Map<String,Object>> byRequest(RentalController.Create r){return jdbc.queryForList("SELECT * FROM rental_order WHERE tenant_id=? AND request_id=?",r.tenantId(),r.requestId());}
   private String replay(RentalController.Create r,Map<String,Object> row){
@@ -139,11 +139,11 @@ class RentalWorkflow {
           var receipt=read(asset,"/api/v1/assets/{id}/rental-return-receipt?tenantId={t}&rentalRef={ref}",id,tenant,ref);
           if(receipt.path("returned").asBoolean(false)){
             jdbc.update("UPDATE rental_order SET status='TERMINATED',active_battery_id=NULL,return_order_no=?,last_error=NULL WHERE tenant_id=? AND rental_ref=?",returned.path("orderNo").asText(),tenant,ref);
-          }else jdbc.update("UPDATE rental_order SET return_order_no=?,last_error='Awaiting asset return projection' WHERE tenant_id=? AND rental_ref=?",returned.path("orderNo").asText(),tenant,ref);
+          }else jdbc.update("UPDATE rental_order SET return_order_no=?,last_error='Awaiting asset return projection',updated_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND rental_ref=?",returned.path("orderNo").asText(),tenant,ref);
         }
       }catch(RestClientException|IllegalStateException e){
         String error=e instanceof RestClientResponseException response?"Participant HTTP "+response.getStatusCode().value():"Participant unavailable or invalid response";
-        jdbc.update("UPDATE rental_order SET last_error=? WHERE tenant_id=? AND rental_ref=?",error,tenant,ref);
+        jdbc.update("UPDATE rental_order SET last_error=?,updated_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND rental_ref=?",error,tenant,ref);
       }
     });
     return detail(tenant,ref);
