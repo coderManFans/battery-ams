@@ -26,6 +26,12 @@ def main():
             time.sleep(2)
         raise AssertionError(f"Billing charge timeout {amount}")
     initial=wait_charge(24000)
+    assert len(api(8087,"billing/fee-types"))==17
+    batch=api(8087,"billing/batches",dict(tenantId=1,afterId=0,size=10,operatorId=1))
+    assert batch["status"]=="SUCCESS" and batch["scanned"]>=1,batch
+    runs=api(8087,"billing/job-runs?tenantId=1")
+    assert any(x["triggerType"]=="MANUAL_BATCH" and x["runNo"]==batch["runNo"] for x in runs)
+    assert any(x["triggerType"]=="SCHEDULED" and x["status"]=="SUCCESS" for x in runs)
     assert initial["depositChargeFen"]==20000 and initial["revenueChargeFen"]==4000
     assert all(b["origin"]=="SCHEDULED" for b in initial["bills"])
     renew=dict(tenantId=1,requestId="renew-"+suffix,days=2,operatorId=1)
@@ -56,6 +62,8 @@ def main():
     settled=api(8087,base+"/settlements",settlement)
     assert settled["status"]=="SETTLED" and settled["refundedFen"]==20000 and settled["depositLiabilityFen"]==0 and settled["netReceivedFen"]==7000
     assert len(api(8087,base+"/settlements",settlement)["refunds"])==1
+    assert settled["totalChargeFen"]==settled["paidFen"]+settled["creditFen"]+settled["outstandingFen"]
+    assert settled["revenuePaidFen"]==settled["netRevenueReceivableFen"]==7000
     reject(8087,base+"/fees",dict(manual,requestId="new"),409)
     print("PASS scheduled initial billing, renewal/manual sync, manual fee/credit, failed and partial payment, simulated order payment replay, overpayment guard, return settlement and deposit refund",flush=True)
 if __name__=="__main__":main()

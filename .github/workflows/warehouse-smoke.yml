@@ -35,6 +35,10 @@ jobs:
         run: python3 sdd/scripts/smoke_workorder.py
       - name: Verify rental billing and settlement
         run: python3 sdd/scripts/smoke_billing.py
+      - name: Verify scheduled overdue fixture
+        env:
+          CI_DISPOSABLE_BILLING_FIXTURE: "1"
+        run: python3 sdd/scripts/smoke_billing_overdue.py
       - name: Collect logs
         if: always()
         run: |
