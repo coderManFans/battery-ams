@@ -5,8 +5,8 @@ User-approved scope: complete items 01–09 through the full SDD lifecycle, veri
 | ID | Scope | Priority |
 |---|---|---|
 | 01 | Outbound asset synchronization acceptance and merge (merged PR #3; CHG-20261203-004 archived) | P0 |
-| 02 | Battery return and re-inbound (verified at 96daf9d; CHG-20261204-005 archived on PR #4; merge gated by final CI) | P0 |
-| 03 | Rental, renewal and termination | P0 |
+| 02 | Battery return and re-inbound (merged PR #4; CHG-20261204-005 archived) | P0 |
+| 03 | Rental, renewal and termination (verified at ea5ab37; CHG-20261208-006 archived; PR #5 merge gated by final CI) | P0 |
 | 04 | Asset preservation and freeze integration | P0 |
 | 05 | Telemetry alarm and risk integration | P0 |
 | 06 | Repair, inspection and maintenance work orders | P1 |

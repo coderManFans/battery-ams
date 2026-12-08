@@ -26,6 +26,8 @@ class ConsumedEventMysqlTest {
   }
 
   @BeforeEach void seed() {
+    jdbc.update("DELETE FROM asset_rental_receipt WHERE tenant_id=987654");
+    jdbc.update("DELETE FROM battery_status_history WHERE battery_id IN (SELECT id FROM battery_asset WHERE tenant_id=987654)");
     jdbc.update("DELETE FROM consumed_event WHERE tenant_id=987654");
     jdbc.update("DELETE FROM battery_asset WHERE tenant_id=987654");
     jdbc.update("DELETE FROM battery_model WHERE tenant_id=987654");
@@ -103,5 +105,33 @@ class ConsumedEventMysqlTest {
     assertThrows(IllegalArgumentException.class,()->returnEvent("IT-unversioned",2,false));
     assertEquals(1,revision());
     assertEquals(0L,jdbc.queryForObject("SELECT COUNT(*) FROM consumed_event WHERE event_id='IT-unversioned'",Long.class));
+  }
+
+  @Test void rentalOwnershipAndReturnReceiptAreAtomicAndReplaySafe() throws Exception {
+    consume("IT-rental-dispatch","[\"IT-A\"]","{\"IT-A\":1}");
+    long id=jdbc.queryForObject("SELECT id FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",Long.class);
+    var controller=new me.coderman.batteryams.asset.api.AssetRentalController(jdbc);
+    var cmd=new me.coderman.batteryams.asset.api.AssetRentalController.Command(987654L,"IT-rental",1L);
+    tx.executeWithoutResult(s->controller.activate(id,cmd));
+    tx.executeWithoutResult(s->controller.activate(id,cmd));
+    assertEquals("IN_SERVICE",jdbc.queryForObject("SELECT lifecycle_status FROM battery_asset WHERE id=?",String.class,id));
+    assertEquals(2L,jdbc.queryForObject("SELECT version FROM battery_asset WHERE id=?",Long.class,id));
+    var other=new me.coderman.batteryams.asset.api.AssetRentalController.Command(987654L,"IT-other",1L);
+    assertThrows(org.springframework.web.server.ResponseStatusException.class,()->tx.executeWithoutResult(s->controller.release(id,other)));
+    tx.executeWithoutResult(s->controller.release(id,cmd));
+    tx.executeWithoutResult(s->controller.release(id,cmd));
+    assertThrows(IllegalStateException.class,()->returnEvent("IT-bypass",2,true));
+    var event=mapper.readTree("""
+      {"eventId":"IT-rental-return","tenantId":987654,"eventType":"warehouse.inbound.completed","aggregateType":"INBOUND_ORDER","aggregateId":"IT-RETURN","data":{"warehouseId":13,"batteryCodes":["IT-A"],"operation":"RETURN","rentalRef":"IT-rental","movementRevisions":{"IT-A":2}}}
+      """);
+    tx.executeWithoutResult(s->service.record(event,event.toString()));
+    tx.executeWithoutResult(s->service.record(event,event.toString()));
+    tx.executeWithoutResult(s->controller.release(id,cmd));
+    assertEquals(2,revision());
+    assertEquals(4L,jdbc.queryForObject("SELECT version FROM battery_asset WHERE id=?",Long.class,id));
+    assertNull(jdbc.queryForObject("SELECT rental_ref FROM battery_asset WHERE id=?",String.class,id));
+    assertEquals(13L,jdbc.queryForObject("SELECT current_location_id FROM battery_asset WHERE id=?",Long.class,id));
+    assertEquals(java.util.Map.of("data",java.util.Map.of("returned",true)),controller.returned(id,987654L,"IT-rental"));
+    assertEquals(2L,jdbc.queryForObject("SELECT COUNT(*) FROM battery_status_history WHERE battery_id=?",Long.class,id));
   }
 }

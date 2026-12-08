@@ -36,7 +36,7 @@ public class AssetController {
 
   @GetMapping("/{id}")
   public Map<String,Object> detail(@PathVariable long id,@RequestParam(defaultValue="1") long tenantId) {
-    List<Map<String,Object>> rows=jdbc.queryForList("SELECT id,tenant_id AS tenantId,battery_code AS batteryCode,serial_no AS serialNo,model_code AS modelCode,owner_org_id AS ownerOrgId,lifecycle_status AS status,health_status AS healthStatus,current_location_type AS locationType,current_location_id AS locationId,soc,soh,version,created_at AS createdAt,updated_at AS updatedAt FROM battery_asset WHERE id=? AND tenant_id=?",id,tenantId);
+    List<Map<String,Object>> rows=jdbc.queryForList("SELECT id,tenant_id AS tenantId,battery_code AS batteryCode,serial_no AS serialNo,model_code AS modelCode,owner_org_id AS ownerOrgId,rental_ref AS rentalRef,lifecycle_status AS status,health_status AS healthStatus,current_location_type AS locationType,current_location_id AS locationId,soc,soh,version,created_at AS createdAt,updated_at AS updatedAt FROM battery_asset WHERE id=? AND tenant_id=?",id,tenantId);
     if(rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"电池资产不存在");
     return Map.of("data",rows.get(0));
   }
@@ -67,10 +67,11 @@ public class AssetController {
   @PostMapping("/{id}/transitions")
   public Map<String,Object> transition(@PathVariable long id,@Valid @RequestBody TransitionRequest r) {
     return jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Map<String,Object>>) c -> {
-      try(var ps=c.prepareStatement("SELECT tenant_id,lifecycle_status,version FROM battery_asset WHERE id=? AND tenant_id=? FOR UPDATE")) {
+      try(var ps=c.prepareStatement("SELECT tenant_id,lifecycle_status,version,rental_ref FROM battery_asset WHERE id=? AND tenant_id=? FOR UPDATE")) {
         ps.setLong(1,id); ps.setLong(2,r.tenantId());
         try(var rs=ps.executeQuery()) {
           if(!rs.next()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"电池资产不存在");
+          if(rs.getString("rental_ref")!=null) throw new ResponseStatusException(HttpStatus.CONFLICT,"资产由租赁流程持有");
           String from=rs.getString("lifecycle_status"); long version=rs.getLong("version");
           if(!allowed(from,r.toStatus().name())) throw new ResponseStatusException(HttpStatus.CONFLICT,"非法状态流转: "+from+" -> "+r.toStatus());
           try(var up=c.prepareStatement("UPDATE battery_asset SET lifecycle_status=?,version=version+1,updated_at=CURRENT_TIMESTAMP(3) WHERE id=? AND version=?")) {

@@ -1,0 +1,5 @@
+# Specify / Clarify
+User requested one complete SDD delivery for roadmap item 03. MVP decisions: one battery per order, integer days, customer ID as external reference, explicit termination (no auto-expiry), physical return to specified active warehouse/location. Already dispatched battery only. No billing or preservation integration. These are engineering defaults, not independently user-confirmed policy. A dedicated rental service owns contracts and workflow; asset and warehouse retain their databases.
+
+## Convergence
+User requested full SDD delivery for item 03 without repeated confirmations. Demo defaults implemented and verified at ea5ab37c22c0a5a60c7f403015acad8720aee3e6. Contract start date is UTC request date; overdue does not terminate automatically. Renewals add 1–3650 days per request. Termination is explicit return to one destination. Pending transient failure is recoverable; permanent cross-service rejection has no automatic compensating cancellation and needs operator resolution. Participant commands are internal Demo APIs without production authentication. No claim of independent human review or production acceptance.

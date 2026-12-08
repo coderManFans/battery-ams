@@ -31,6 +31,7 @@ class WarehouseReturnMysqlTest {
   OutboxService outbox;
   int responseStatus;
   String assetStatus;
+  String assetRentalRef;
 
   @BeforeAll static void setup() {
     var ds=new DriverManagerDataSource(System.getenv("AMS_TEST_WAREHOUSE_MYSQL_URL"),"root",System.getenv("AMS_TEST_MYSQL_PASSWORD"));
@@ -40,19 +41,21 @@ class WarehouseReturnMysqlTest {
   }
 
   @BeforeEach void seed() throws Exception {
-    for(String table:List.of("outbox_event","warehouse_movement_revision","inventory_transaction","inventory_item","inbound_order","warehouse_location","warehouse"))
+    for(String table:List.of("warehouse_rental_claim","outbox_event","warehouse_movement_revision","inventory_transaction","inventory_item","inbound_order","warehouse_location","warehouse"))
       jdbc.update("DELETE FROM "+table+" WHERE tenant_id=?",T);
     jdbc.update("INSERT INTO warehouse(id,tenant_id,warehouse_code,name,status) VALUES(?,?,?,'IT old','ACTIVE'),(?,?,?,'IT new','ACTIVE')",W1,T,"IT-W1",W2,T,"IT-W2");
     jdbc.update("INSERT INTO warehouse_location(id,tenant_id,warehouse_id,location_code,name,status) VALUES(?,?,?,'IT','IT','ACTIVE'),(?,?,?,'IT','IT','ACTIVE')",L1,T,W1,L2,T,W2);
     jdbc.update("INSERT INTO inventory_item(tenant_id,battery_id,battery_code,model_code,warehouse_id,location_id,status) VALUES(?,1001,'IT-A','MODEL',?,?,'DISPATCHED'),(?,1002,'IT-B','MODEL',?,?,'DISPATCHED')",T,W1,L1,T,W1,L1);
     responseStatus=200;
     assetStatus="AVAILABLE";
+    assetRentalRef=null;
     server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
     server.createContext("/api/v1/assets/",exchange->{
       String path=exchange.getRequestURI().getPath();
       long id=Long.parseLong(path.substring(path.lastIndexOf('/')+1));
       int status=responseStatus;
       String body="{\"data\":{\"id\":"+id+",\"tenantId\":"+T+",\"batteryCode\":\""+(id==1001?"IT-A":"IT-B")+"\",\"modelCode\":\"MODEL\",\"status\":\""+assetStatus+"\",\"locationId\":null,\"locationType\":null}}";
+      if(assetRentalRef!=null)body=body.replace("\"locationId\":null","\"rentalRef\":\""+assetRentalRef+"\",\"locationId\":null");
       byte[] bytes=body.getBytes(StandardCharsets.UTF_8);
       exchange.getResponseHeaders().set("Content-Type","application/json");
       exchange.sendResponseHeaders(status,bytes.length);
@@ -130,5 +133,25 @@ class WarehouseReturnMysqlTest {
       .when(outbox).append(eq(T),anyString(),anyString(),anyString(),anyString(),anyString(),anyMap());
     assertThrows(IllegalStateException.class,()->apply(request(L2,line(1001,"IT-A"),line(1002,"IT-B"))));
     assertNoReturn();
+  }
+
+  @Test void rentalClaimBlocksOrdinaryReturnAndRentalReturnReplays() throws Exception {
+    var claim=new WarehouseController.RentalClaimRequest(T,"IT-rental",line(1001,"IT-A"));
+    tx.executeWithoutResult(s->controller.claimRental(claim));
+    tx.executeWithoutResult(s->controller.claimRental(claim));
+    assertEquals(1,count("warehouse_rental_claim"));
+    assertThrows(ResponseStatusException.class,()->tx.executeWithoutResult(s->controller.claimRental(new WarehouseController.RentalClaimRequest(T,"OTHER",line(1001,"IT-A")))));
+    assertEquals(409,assertThrows(ResponseStatusException.class,()->apply(request(L2,line(1001,"IT-A")))).getStatusCode().value());
+    assetRentalRef="IT-rental";
+    var cmd=new WarehouseController.RentalReturnRequest(T,"IT-rental",W2,L2,1L,line(1001,"IT-A"));
+    var first=tx.execute(s->controller.returnRental(cmd));
+    var replay=tx.execute(s->controller.returnRental(cmd));
+    assertEquals(first,replay);
+    assertEquals(1,count("outbox_event"));
+    assertEquals("AVAILABLE",inventory(1001).get("status"));
+    assertEquals("RETURNED",jdbc.queryForObject("SELECT status FROM warehouse_rental_claim WHERE tenant_id=? AND rental_ref='IT-rental'",String.class,T));
+    var event=mapper.readTree(jdbc.queryForObject("SELECT payload FROM outbox_event WHERE tenant_id=?",String.class,T));
+    assertEquals("IT-rental",event.path("data").path("rentalRef").asText());
+    assertThrows(ResponseStatusException.class,()->tx.executeWithoutResult(s->controller.returnRental(new WarehouseController.RentalReturnRequest(T,"IT-rental",W1,L1,1L,line(1001,"IT-A")))));
   }
 }
