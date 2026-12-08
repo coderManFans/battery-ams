@@ -44,17 +44,25 @@ public class PreservationController {
 
   @PostMapping("/risk-events/{id}/freeze")
   public org.springframework.http.ResponseEntity<Map<String,Object>> freeze(@PathVariable long id,@Valid @RequestBody FreezeRequest r){
+    requirePublicRisk(r.tenantId(),id);
     return response(workflow.freeze(id,r));
   }
 
   @PostMapping("/risk-events/{id}/resolve")
   public org.springframework.http.ResponseEntity<Map<String,Object>> resolve(@PathVariable long id,@Valid @RequestBody ResolveRequest r){
+    requirePublicRisk(r.tenantId(),id);
     return response(workflow.resolve(id,r));
   }
 
   @PostMapping("/risk-events/{id}/retry")
   public org.springframework.http.ResponseEntity<Map<String,Object>> retry(@PathVariable long id,@Valid @RequestBody RetryRequest r){
     return response(workflow.advance(r.tenantId(),id));
+  }
+
+  private void requirePublicRisk(long tenant,long id){
+    var row=workflow.detail(tenant,id);
+    if("SYSTEM".equals(row.get("source")) && String.valueOf(row.get("sourceRef")).startsWith("WO:"))
+      throw new ResponseStatusException(HttpStatus.CONFLICT,"Work order owns this hold");
   }
 
   private org.springframework.http.ResponseEntity<Map<String,Object>> response(Map<String,Object> row){
