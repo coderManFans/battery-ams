@@ -1,37 +1,27 @@
-Feature: Outbound asset synchronization
-  @AST-BR-003 @AST-BR-004 @WH-BR-003 @EV-BR-003
-  Scenario: Direct dispatch clears matching warehouse without changing lifecycle
-    Given an AVAILABLE asset assigned to the source warehouse
-    When its valid outbound event is applied
-    Then both warehouse location fields are null and lifecycle remains AVAILABLE
-  @WH-BR-007
-  Scenario: Reserved dispatch has the same projection semantics
-    Given a valid reserved dispatch
-    When its outbound event is applied
-    Then the matching asset warehouse association is cleared
-  @EV-BR-001 @EV-BR-002
-  Scenario: Duplicate event does not mutate asset twice
-    Given an outbound event already committed
-    When the same event ID is delivered again
-    Then no second asset mutation occurs
-  @AST-BR-005
-  Scenario: Delayed outbound after re-inbound
-    Given an asset has been re-inbound after dispatch
-    When the older outbound event arrives
-    Then the newer warehouse association must not be cleared
-
-  @EV-BR-002
-  Scenario: Projection failure is not acknowledged as duplicate
-    Given inbox insertion succeeded in the current transaction
-    When projection throws a duplicate key error
-    Then the transaction rolls back and the message is retried
-  @EV-BR-002
-  Scenario: Concurrent redelivery after Redis lock expiration
-    Given two deliveries share an event ID
-    When the first commits its inbox and projection
-    Then only one projection commits
-  @EV-BR-003
-  Scenario: Older movement revision cannot clear newer location
-    Given the asset has applied a newer warehouse movement revision
-    When an older outbound event arrives with a different event ID
-    Then the location and lifecycle remain unchanged
+Feature: Current-contract outbound asset synchronization
+  @AST-BR-008 @WH-BR-010
+  Scenario: Direct and reserved dispatch clear source location
+    Given an AVAILABLE asset is inbound and transferred to its source warehouse
+    When direct or reserved dispatch completes through RocketMQ
+    Then inventory is DISPATCHED and both asset location fields are null
+    And lifecycle remains AVAILABLE and asset version advances
+  @EV-BR-004
+  Scenario: Transactional per-battery revisions
+    Given a movement event with distinct battery codes
+    When the warehouse appends it within a transaction
+    Then each code receives a movement revision in the payload
+    And movement outside a transaction fails and reservation alone allocates no revision
+  @EV-BR-005
+  Scenario: Current movement advances and stale movement is ignored
+    Given an asset has an applied movement revision
+    When the next valid inbound or transfer arrives
+    Then its location and revision advance
+    And older outbound does not mutate a newer location
+    And equal revision for a new delivery, revision gaps and outbound source mismatch fail
+  @EV-BR-006
+  Scenario: Duplicate and failed batches are transactionally safe
+    Given a versioned outbound event
+    When it is delivered twice or concurrently with the same event ID
+    Then its projection commits once
+    When a batch fails after an earlier asset update
+    Then inbox and earlier asset updates roll back
