@@ -41,7 +41,7 @@ class WarehouseReturnMysqlTest {
   }
 
   @BeforeEach void seed() throws Exception {
-    for(String table:List.of("warehouse_rental_claim","outbox_event","warehouse_movement_revision","inventory_transaction","inventory_item","inbound_order","warehouse_location","warehouse"))
+    for(String table:List.of("warehouse_risk_hold","warehouse_asset_gate","warehouse_rental_claim","outbox_event","warehouse_movement_revision","inventory_transaction","inventory_item","inbound_order","warehouse_location","warehouse"))
       jdbc.update("DELETE FROM "+table+" WHERE tenant_id=?",T);
     jdbc.update("INSERT INTO warehouse(id,tenant_id,warehouse_code,name,status) VALUES(?,?,?,'IT old','ACTIVE'),(?,?,?,'IT new','ACTIVE')",W1,T,"IT-W1",W2,T,"IT-W2");
     jdbc.update("INSERT INTO warehouse_location(id,tenant_id,warehouse_id,location_code,name,status) VALUES(?,?,?,'IT','IT','ACTIVE'),(?,?,?,'IT','IT','ACTIVE')",L1,T,W1,L2,T,W2);
@@ -153,5 +153,27 @@ class WarehouseReturnMysqlTest {
     var event=mapper.readTree(jdbc.queryForObject("SELECT payload FROM outbox_event WHERE tenant_id=?",String.class,T));
     assertEquals("IT-rental",event.path("data").path("rentalRef").asText());
     assertThrows(ResponseStatusException.class,()->tx.executeWithoutResult(s->controller.returnRental(new WarehouseController.RentalReturnRequest(T,"IT-rental",W1,L1,1L,line(1001,"IT-A")))));
+  }
+
+  @Test void multipleRiskHoldsBlockReturnAndRentalClaimUntilLastRelease() {
+    var risk=new WarehouseRiskController(jdbc);
+    var h1=new WarehouseRiskController.Hold(T,101L,1001L,"IT-A");
+    var h2=new WarehouseRiskController.Hold(T,102L,1001L,"IT-A");
+    tx.executeWithoutResult(s->risk.freeze(h1));
+    tx.executeWithoutResult(s->risk.freeze(h1));
+    tx.executeWithoutResult(s->risk.freeze(h2));
+    assertEquals(2,jdbc.queryForObject("SELECT hold_count FROM warehouse_asset_gate WHERE tenant_id=? AND battery_id=1001",Integer.class,T));
+    assertThrows(ResponseStatusException.class,()->apply(request(L2,line(1001,"IT-A"))));
+    assertThrows(ResponseStatusException.class,()->tx.executeWithoutResult(s->controller.claimRental(new WarehouseController.RentalClaimRequest(T,"blocked",line(1001,"IT-A")))));
+    tx.executeWithoutResult(s->risk.release(h1));
+    tx.executeWithoutResult(s->risk.release(h1));
+    assertThrows(ResponseStatusException.class,()->apply(request(L2,line(1001,"IT-A"))));
+    assertNoReturn();
+    tx.executeWithoutResult(s->risk.release(h2));
+    tx.executeWithoutResult(s->risk.freeze(h1));
+    apply(request(L2,line(1001,"IT-A")));
+    assertEquals("AVAILABLE",inventory(1001).get("status"));
+    assertEquals(0,jdbc.queryForObject("SELECT hold_count FROM warehouse_asset_gate WHERE tenant_id=? AND battery_id=1001",Integer.class,T));
+    assertEquals(1,count("outbox_event"));
   }
 }

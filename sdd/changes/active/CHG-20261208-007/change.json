@@ -2,7 +2,7 @@
   "id": "CHG-20261208-007",
   "title": "Asset preservation and freeze integration",
   "kind": "business",
-  "status": "approved",
+  "status": "verifying",
   "base_commit": "085ffb7586912a645952732b218310b639c466f1",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",

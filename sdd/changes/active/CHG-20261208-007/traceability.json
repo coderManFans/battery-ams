@@ -1,28 +1,49 @@
 {
   "rules": {
     "PRS-BR-009": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::freezeAndResolveAreIdempotent",
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::invalidIdentityAndOpenResolutionHaveNoRemoteEffects"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_preservation.py (real E2E pending)"
     },
     "PRS-BR-010": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::multipleRiskHoldsRestoreOriginalRentalLifecycleOnce"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_preservation.py (real E2E pending)"
     },
     "PRS-BR-011": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::multipleRiskHoldsBlockReturnAndRentalClaimUntilLastRelease",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::alreadyCommittedReturnProjectsWithoutThawingManagedFreeze"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_preservation.py (real E2E pending)"
     },
     "PRS-BR-012": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::freezeAndResolveAreIdempotent",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::multipleRiskHoldsRestoreOriginalRentalLifecycleOnce"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_preservation.py (real E2E pending)"
     },
     "PRS-BR-013": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::multipleRiskHoldsRestoreOriginalRentalLifecycleOnce"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_preservation.py (real E2E pending)"
     },
     "PRS-BR-014": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::partialFailuresPersistAndResumeWithoutFalseCompletion"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_preservation.py (real E2E pending)"
     }
   }
 }

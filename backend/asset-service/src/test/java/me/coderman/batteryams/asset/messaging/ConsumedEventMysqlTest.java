@@ -26,6 +26,7 @@ class ConsumedEventMysqlTest {
   }
 
   @BeforeEach void seed() {
+    jdbc.update("DELETE FROM asset_risk_hold WHERE tenant_id=987654");
     jdbc.update("DELETE FROM asset_rental_receipt WHERE tenant_id=987654");
     jdbc.update("DELETE FROM battery_status_history WHERE battery_id IN (SELECT id FROM battery_asset WHERE tenant_id=987654)");
     jdbc.update("DELETE FROM consumed_event WHERE tenant_id=987654");
@@ -133,5 +134,49 @@ class ConsumedEventMysqlTest {
     assertEquals(13L,jdbc.queryForObject("SELECT current_location_id FROM battery_asset WHERE id=?",Long.class,id));
     assertEquals(java.util.Map.of("data",java.util.Map.of("returned",true)),controller.returned(id,987654L,"IT-rental"));
     assertEquals(2L,jdbc.queryForObject("SELECT COUNT(*) FROM battery_status_history WHERE battery_id=?",Long.class,id));
+  }
+
+  @Test void multipleRiskHoldsRestoreOriginalRentalLifecycleOnce() throws Exception {
+    consume("IT-risk-dispatch","[\"IT-A\"]","{\"IT-A\":1}");
+    long id=jdbc.queryForObject("SELECT id FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",Long.class);
+    var rental=new me.coderman.batteryams.asset.api.AssetRentalController(jdbc);
+    var rent=new me.coderman.batteryams.asset.api.AssetRentalController.Command(987654L,"IT-risk-rental",1L);
+    tx.executeWithoutResult(s->rental.activate(id,rent));
+    var risk=new me.coderman.batteryams.asset.api.AssetRiskController(jdbc);
+    var h1=new me.coderman.batteryams.asset.api.AssetRiskController.Freeze(987654L,10L,"IT-A","first",1L);
+    var h2=new me.coderman.batteryams.asset.api.AssetRiskController.Freeze(987654L,11L,"IT-A","second",1L);
+    tx.executeWithoutResult(s->risk.freeze(id,h1));
+    tx.executeWithoutResult(s->risk.freeze(id,h1));
+    tx.executeWithoutResult(s->risk.freeze(id,h2));
+    assertEquals("FROZEN",jdbc.queryForObject("SELECT lifecycle_status FROM battery_asset WHERE id=?",String.class,id));
+    assertEquals("IN_SERVICE",jdbc.queryForObject("SELECT pre_freeze_status FROM battery_asset WHERE id=?",String.class,id));
+    assertThrows(org.springframework.web.server.ResponseStatusException.class,()->tx.executeWithoutResult(s->rental.release(id,rent)));
+    var release1=new me.coderman.batteryams.asset.api.AssetRiskController.Release(987654L,10L,"IT-A",1L);
+    var release2=new me.coderman.batteryams.asset.api.AssetRiskController.Release(987654L,11L,"IT-A",1L);
+    tx.executeWithoutResult(s->risk.release(id,release1));
+    tx.executeWithoutResult(s->risk.release(id,release1));
+    assertEquals("FROZEN",jdbc.queryForObject("SELECT lifecycle_status FROM battery_asset WHERE id=?",String.class,id));
+    tx.executeWithoutResult(s->risk.release(id,release2));
+    tx.executeWithoutResult(s->risk.release(id,release2));
+    tx.executeWithoutResult(s->risk.freeze(id,h1));
+    assertEquals("IN_SERVICE",jdbc.queryForObject("SELECT lifecycle_status FROM battery_asset WHERE id=?",String.class,id));
+    assertEquals("IT-risk-rental",jdbc.queryForObject("SELECT rental_ref FROM battery_asset WHERE id=?",String.class,id));
+    assertNull(jdbc.queryForObject("SELECT pre_freeze_status FROM battery_asset WHERE id=?",String.class,id));
+    assertEquals(4L,jdbc.queryForObject("SELECT version FROM battery_asset WHERE id=?",Long.class,id));
+    assertEquals(3L,jdbc.queryForObject("SELECT COUNT(*) FROM battery_status_history WHERE battery_id=?",Long.class,id));
+  }
+
+  @Test void alreadyCommittedReturnProjectsWithoutThawingManagedFreeze() throws Exception {
+    consume("IT-risk-out","[\"IT-A\"]","{\"IT-A\":1}");
+    long id=jdbc.queryForObject("SELECT id FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",Long.class);
+    var risk=new me.coderman.batteryams.asset.api.AssetRiskController(jdbc);
+    tx.executeWithoutResult(s->risk.freeze(id,new me.coderman.batteryams.asset.api.AssetRiskController.Freeze(987654L,20L,"IT-A","race",1L)));
+    returnEvent("IT-return-in-flight",2,true);
+    returnEvent("IT-return-in-flight",2,true);
+    assertEquals("FROZEN",jdbc.queryForObject("SELECT lifecycle_status FROM battery_asset WHERE id=?",String.class,id));
+    assertEquals(13L,jdbc.queryForObject("SELECT current_location_id FROM battery_asset WHERE id=?",Long.class,id));
+    assertEquals(2,revision());
+    tx.executeWithoutResult(s->risk.release(id,new me.coderman.batteryams.asset.api.AssetRiskController.Release(987654L,20L,"IT-A",1L)));
+    assertEquals("AVAILABLE",jdbc.queryForObject("SELECT lifecycle_status FROM battery_asset WHERE id=?",String.class,id));
   }
 }
