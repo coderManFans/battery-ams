@@ -74,7 +74,7 @@
         "backend/billing-service/src/test",
         "backend/rental-service/src/test"
       ],
-      "status": "proposed"
+      "status": "verified"
     }
   },
   "contracts": {

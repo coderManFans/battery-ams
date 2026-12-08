@@ -33,3 +33,6 @@ POST /api/v1/billing/rentals/{ref}/settlements {tenantId,settlementRef,operatorI
 UTC 半开区间 [startDate,endDate)，首租和续租预付整段合同；提前退租不退未使用租金，冻结不暂停收费。逾期按 [endDate,confirmedTerminationDate/currentUTCDate) 已结束日收费；新续租必须在到期日当天或之前完成，避免与逾期重叠。已成功续租请求仍可重放。该规则较此前租赁变更新增限制，需生产业务确认。
 内部租赁快照 API GET /api/v1/rentals/{ref}/billing-snapshot?tenantId=1 和 GET /api/v1/rentals/billing-scan?afterId=0&size=50 仅供 Demo 内部服务，跨服务无直接 SQL。账单来源记录首次出账入口。禁止把失败的模拟支付当作现金到账。无真实支付单签名、税票、总账、收款账户、会计收入分摊、退款审批、分期欠款催收、计费暂停或多币种。
 OpenAPI: http://localhost:8087/v3/api-docs。全量 Compose 启动前旧本地开发卷如缺库需 CREATE DATABASE IF NOT EXISTS billing_db；不要求历史业务回放或迁移演练。
+
+## 验收与本地运行
+Verified Demo 178afbc8b7dc5ce9e1a194b8ba6d84b14178ba17。完整证据：[SDD archive](../sdd/changes/archive/CHG-20261208-010/verification.md)。从仓库根目录 `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.full.yml up --build -d asset-service warehouse-service rental-service preservation-service telemetry-service workorder-service billing-service`；仅在可丢弃 Demo 数据运行 `python3 sdd/scripts/smoke_billing.py`。逾期 fixture 脚本仅限 disposable CI，禁止在已有业务库运行。定时运行记录 SUCCESS 表示本次同步成功，不表示所有账款结清或补计全部完成；以账单余额和 catchupPending 为准。手动批次失败需查 sync-errors，重跑相同游标或单笔 sync；已生成账单不会重复。账单的 feeItemCode 与 feeSubtype 相同，保留稳定编码；人工费用的证据由操作人填写，不代表实际支付/损失已验证。

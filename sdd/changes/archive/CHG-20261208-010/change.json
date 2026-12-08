@@ -2,7 +2,7 @@
   "id": "CHG-20261208-010",
   "title": "Rental billing and settlement",
   "kind": "business",
-  "status": "verifying",
+  "status": "archived",
   "base_commit": "77806c3a99d93d090c906a3be306663cc87aa031",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
@@ -22,5 +22,6 @@
     "BIL-BR-009",
     "BIL-BR-010"
   ],
-  "verification": "NOT_RUN"
+  "verification": "PASS",
+  "verified_source_commit": "178afbc8b7dc5ce9e1a194b8ba6d84b14178ba17"
 }

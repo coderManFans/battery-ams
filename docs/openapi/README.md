@@ -12,3 +12,5 @@ asset-service 启动后提供动态 OpenAPI 3 文档：
 Telemetry and preservation OpenAPI JSON: `http://localhost:8085/v3/api-docs`, `http://localhost:8084/v3/api-docs`. Verified alarm/risk API, policy, and E2E scenarios: `docs/TELEMETRY_RISK_API.md`, `sdd/scripts/smoke_telemetry_risk.py`.
 
 Workorder OpenAPI JSON: `http://localhost:8083/v3/api-docs`. Managed workorder API and acceptance: `docs/WORKORDER_API.md`, `sdd/scripts/smoke_workorder.py`.
+
+Billing OpenAPI JSON: `http://localhost:8087/v3/api-docs`. Fee dictionary, tariff, billing entries, statement and simulated payment/settlement acceptance: `docs/BILLING_API.md`, `sdd/scripts/smoke_billing.py`.
