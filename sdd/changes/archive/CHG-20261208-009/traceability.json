@@ -1,0 +1,51 @@
+{
+  "rules": {
+    "WO-BR-009": {
+      "status": "verified",
+      "tests": [
+        "backend/workorder-service/src/test/java/me/coderman/batteryams/workorder/api/WorkOrderWorkflowMysqlTest.java::createValidatesAssetRiskAndReplay",
+        "backend/workorder-service/src/test/java/me/coderman/batteryams/workorder/api/WorkOrderWorkflowMysqlTest.java::concurrentIdenticalCreateHasOneOrderAndLog"
+      ],
+      "additional_evidence": "CI 48031572394; real Compose smoke 48031572478/job/147357631439. Participant failure injection uses HTTP stubs with real MySQL."
+    },
+    "WO-BR-010": {
+      "status": "verified",
+      "tests": [
+        "backend/workorder-service/src/test/java/me/coderman/batteryams/workorder/api/WorkOrderWorkflowMysqlTest.java::structuredResultsReworkAndIndependentReview",
+        "backend/workorder-service/src/test/java/me/coderman/batteryams/workorder/api/WorkOrderWorkflowMysqlTest.java::cancellationBeforeStartAndGenericExceptionRemainSupported"
+      ],
+      "additional_evidence": "CI 48031572394; real Compose smoke 48031572478/job/147357631439. Participant failure injection uses HTTP stubs with real MySQL."
+    },
+    "WO-BR-011": {
+      "status": "verified",
+      "tests": [
+        "backend/workorder-service/src/test/java/me/coderman/batteryams/workorder/api/WorkOrderWorkflowMysqlTest.java::pendingStartAndCompletionRecoverWithoutFalseSuccess",
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::workOrderHoldCannotBeResolvedThroughPublicRiskEndpoint"
+      ],
+      "additional_evidence": "CI 48031572394; real Compose smoke 48031572478/job/147357631439. Participant failure injection uses HTTP stubs with real MySQL."
+    },
+    "WO-BR-012": {
+      "status": "verified",
+      "tests": [
+        "backend/workorder-service/src/test/java/me/coderman/batteryams/workorder/api/WorkOrderWorkflowMysqlTest.java::structuredResultsReworkAndIndependentReview"
+      ],
+      "additional_evidence": "CI 48031572394; real Compose smoke 48031572478/job/147357631439. Participant failure injection uses HTTP stubs with real MySQL."
+    },
+    "WO-BR-013": {
+      "status": "verified",
+      "tests": [
+        "backend/workorder-service/src/test/java/me/coderman/batteryams/workorder/api/WorkOrderWorkflowMysqlTest.java::structuredResultsReworkAndIndependentReview",
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::workOrderHoldCannotBeResolvedThroughPublicRiskEndpoint"
+      ],
+      "additional_evidence": "CI 48031572394; real Compose smoke 48031572478/job/147357631439. Participant failure injection uses HTTP stubs with real MySQL."
+    },
+    "WO-BR-014": {
+      "status": "verified",
+      "tests": [
+        "backend/workorder-service/src/test/java/me/coderman/batteryams/workorder/api/WorkOrderWorkflowMysqlTest.java::pendingStartAndCompletionRecoverWithoutFalseSuccess",
+        "backend/workorder-service/src/test/java/me/coderman/batteryams/workorder/api/WorkOrderWorkflowMysqlTest.java::createValidatesAssetRiskAndReplay"
+      ],
+      "additional_evidence": "CI 48031572394; real Compose smoke 48031572478/job/147357631439. Participant failure injection uses HTTP stubs with real MySQL."
+    }
+  }
+}

@@ -11,3 +11,5 @@ RNT-BR-006: Tenant-scoped detail/list, persisted workflow state and retry; trans
 Rental order owns ACTIVATING / ACTIVE / RETURNING / TERMINATED; warehouse claim owns DISPATCHED inventory exclusivity; asset owns lifecycle and rental_ref. UTC contract dates, one battery per order, 1–3650 days per create/renew request; renewal adds to prior end date. Customer ID is external reference. Transient HTTP failures preserve order and lastError; scheduler retries. Permanent participant rejection after partial success requires operator remediation, not blind compensation. Internal participant endpoints are not production-authorized. Risk/freeze coordination and billing are later changes.
 
 Preservation integration (PRS-BR-013): retain rental reference and contract while frozen; renewal allowed, physical termination pending until release unless the return was already committed before freeze.
+
+Workorder-managed hold reuses PRS-BR-013 semantics without changing rental contract or ownership (WO-BR-011/013). Existing rental-freeze E2E covers IN_SERVICE restore; combined active-rental workorder physical operations are not separately accepted.

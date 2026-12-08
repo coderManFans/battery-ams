@@ -8,7 +8,7 @@ class WorkOrderStateMachineTest {
   @Test void rejectsIllegalTerminalTransitions() throws Exception {
     Method method=WorkOrderController.class.getDeclaredMethod("allowed",String.class,String.class);
     method.setAccessible(true);
-    WorkOrderController controller=new WorkOrderController(null);
+    WorkOrderController controller=new WorkOrderController(null,null);
     assertFalse((boolean)method.invoke(controller,"COMPLETED","IN_PROGRESS"));
     assertFalse((boolean)method.invoke(controller,"CANCELLED","ASSIGNED"));
     assertTrue((boolean)method.invoke(controller,"IN_PROGRESS","WAITING_REVIEW"));

@@ -24,3 +24,6 @@ Historical rules 004–007 describe the old local-only behavior; current behavio
 
 ## Telemetry linkage (CHG-20261208-008)
 Internal telemetry-link command creates one tenant/BMS/alarmNo source reference, validates exact battery code/tenant, rejects changed replay parameters, and reuses preservation workflow for critical managed freeze. HIGH creates OPEN risk for review; critical completion requires FROZEN or explicitly RESOLVED. Telemetry acknowledgement/resolve never releases preservation risk. See TEL-BR-011/012/013/014. Earlier PRS-BR-014 exclusions applied to the original manual freeze slice; this change adds telemetry automation without altering hold semantics.
+
+## Workorder hold ownership (CHG-20261208-009)
+Internal workorder-hold and release commands use unique tenant/SYSTEM/WO:<orderNo> and exact battery identity. Workorder hold must be FROZEN before work starts; release must be RESOLVED before completion. Public risk freeze/resolve rejects workorder-owned risk. Other independent risk holds are not resolved by work completion. See WO-BR-011/013; internal endpoints are Demo-only.

@@ -124,4 +124,26 @@ class PreservationWorkflowMysqlTest {
     assertThrows(ResponseStatusException.class,()->link.link(new TelemetryRiskController.Link(T,"AL-M","UNKNOWN","LOW_SOH","HIGH","missing")));
     assertEquals(2L,jdbc.queryForObject("SELECT COUNT(*) FROM risk_event WHERE tenant_id=?",Long.class,T));
   }
+
+  @Test void workOrderHoldCannotBeResolvedThroughPublicRiskEndpoint(){
+    var owned=new WorkOrderRiskController(jdbc,workflow);
+    var start=new WorkOrderRiskController.Command(T,"WO-IT",1001L,"IT-A",1L);
+    var held=(java.util.Map<?,?>)owned.hold(start).get("data");
+    assertEquals("FROZEN",held.get("riskStatus"));
+    assertEquals(held,owned.hold(start).get("data"));
+    long risk=((Number)held.get("riskId")).longValue();
+    var publicApi=new PreservationController(jdbc,workflow);
+    assertThrows(ResponseStatusException.class,()->publicApi.resolve(risk,resolve()));
+    assertThrows(ResponseStatusException.class,()->publicApi.freeze(risk,freeze()));
+    assertThrows(ResponseStatusException.class,()->owned.release(new WorkOrderRiskController.Command(T,"WO-IT",1002L,"IT-B",2L)));
+    var release=new WorkOrderRiskController.Command(T,"WO-IT",1001L,"IT-A",2L);
+    releaseFailure.set(true);
+    assertEquals("RESOLVING",((java.util.Map<?,?>)owned.release(release).get("data")).get("riskStatus"));
+    releaseFailure.set(false);
+    var done=(java.util.Map<?,?>)owned.release(release).get("data");
+    assertEquals("RESOLVED",done.get("riskStatus"));
+    assertEquals(done,owned.release(release).get("data"));
+    assertEquals(1L,jdbc.queryForObject("SELECT COUNT(*) FROM risk_event WHERE tenant_id=? AND source_ref='WO:WO-IT'",Long.class,T));
+    assertEquals(1L,jdbc.queryForObject("SELECT COUNT(*) FROM asset_freeze_record WHERE tenant_id=? AND risk_event_id=?",Long.class,T,risk));
+  }
 }
