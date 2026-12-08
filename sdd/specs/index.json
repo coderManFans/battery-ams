@@ -49,6 +49,15 @@
         "backend/telemetry-service/src/test"
       ],
       "status": "observed"
+    },
+    "rental": {
+      "spec": "sdd/specs/domains/rental/spec.md",
+      "source_paths": [
+        "backend/asset-service",
+        "backend/warehouse-service"
+      ],
+      "test_paths": [],
+      "status": "proposed"
     }
   },
   "contracts": {

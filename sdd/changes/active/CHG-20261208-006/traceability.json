@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "RNT-BR-001": {
+      "status": "gap",
+      "tests": []
+    },
+    "RNT-BR-002": {
+      "status": "gap",
+      "tests": []
+    },
+    "RNT-BR-003": {
+      "status": "gap",
+      "tests": []
+    },
+    "RNT-BR-004": {
+      "status": "gap",
+      "tests": []
+    },
+    "RNT-BR-005": {
+      "status": "gap",
+      "tests": []
+    },
+    "RNT-BR-006": {
+      "status": "gap",
+      "tests": []
+    }
+  }
+}
