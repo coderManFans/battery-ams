@@ -102,7 +102,8 @@ public class ConsumedEventService {
         throw new IllegalStateException("Transfer source mismatch: "+code);
       if (returning && (row.get("locationType") != null || row.get("locationId") != null))
         throw new IllegalStateException("Return asset already assigned: "+code);
-      String lifecycle=returning ? "lifecycle_status='AVAILABLE' AND current_location_type IS NULL AND current_location_id IS NULL" : transfer ? "lifecycle_status='AVAILABLE'" : "lifecycle_status IN ('REGISTERED','AVAILABLE')";
+      String available="(lifecycle_status='AVAILABLE' OR (lifecycle_status='FROZEN' AND pre_freeze_status='AVAILABLE'))";
+      String lifecycle=returning ? available+" AND current_location_type IS NULL AND current_location_id IS NULL" : transfer ? available : "("+available+" OR lifecycle_status='REGISTERED')";
       if (!rentalRef.isEmpty()) {
         int changed=jdbc.update("UPDATE battery_asset SET current_location_type='WAREHOUSE',current_location_id=?,rental_ref=NULL,warehouse_movement_revision=?,version=version+1,updated_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND battery_code=? AND warehouse_movement_revision=? AND rental_ref=? AND "+lifecycle,destination,revision,tenantId,code,current,rentalRef);
         if(changed!=1)throw new IllegalStateException("Rental return ownership conflict: "+code);

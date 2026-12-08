@@ -12,10 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Start isolated demo
-        run: docker compose up --build -d asset-service warehouse-service rental-service
+        run: docker compose up --build -d asset-service warehouse-service rental-service preservation-service
       - name: Wait for services
         run: |
-          for port in 8081 8082 8086; do
+          for port in 8081 8082 8086 8084; do
             ready=0
             for attempt in $(seq 1 90); do
               if curl -fsS "http://localhost:$port/actuator/health"; then ready=1; break; fi
@@ -27,6 +27,8 @@ jobs:
         run: python3 sdd/scripts/smoke_warehouse_asset.py
       - name: Verify rental lifecycle
         run: python3 sdd/scripts/smoke_rental.py
+      - name: Verify preservation freeze lifecycle
+        run: python3 sdd/scripts/smoke_preservation.py
       - name: Collect logs
         if: always()
         run: |

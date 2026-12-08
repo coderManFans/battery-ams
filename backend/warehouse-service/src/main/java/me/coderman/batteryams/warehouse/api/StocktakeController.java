@@ -112,6 +112,7 @@ public class StocktakeController {
     Map<String,Object> adjustment=rows.get(0);
     if(!"PENDING".equals(String.valueOf(adjustment.get("status"))))
       throw new ResponseStatusException(HttpStatus.CONFLICT,"调整单不是待审核状态");
+    WarehouseRiskController.requireClear(jdbc,r.tenantId(),((Number)adjustment.get("battery_id")).longValue());
     int changed=jdbc.update("UPDATE inventory_item SET status='LOST',updated_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND id=? AND status='AVAILABLE'",
       r.tenantId(),adjustment.get("inventory_item_id"));
     if(changed!=1) throw new ResponseStatusException(HttpStatus.CONFLICT,"库存状态已变化，无法执行盘亏调整");

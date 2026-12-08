@@ -1,0 +1,52 @@
+{
+  "rules": {
+    "PRS-BR-009": {
+      "status": "verified",
+      "tests": [
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::freezeAndResolveAreIdempotent",
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::invalidIdentityAndOpenResolutionHaveNoRemoteEffects"
+      ],
+      "additional_evidence": "CI 48023776618; real Compose E2E 48023776607; preservation participant failure test uses stub HTTP."
+    },
+    "PRS-BR-010": {
+      "status": "verified",
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::multipleRiskHoldsRestoreOriginalRentalLifecycleOnce"
+      ],
+      "additional_evidence": "CI 48023776618; real Compose E2E 48023776607; preservation participant failure test uses stub HTTP."
+    },
+    "PRS-BR-011": {
+      "status": "verified",
+      "tests": [
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::multipleRiskHoldsBlockReturnAndRentalClaimUntilLastRelease",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::alreadyCommittedReturnProjectsWithoutThawingManagedFreeze",
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::concurrentFirstInboundWaitsForRiskGateAndRollsBack",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::committedRentalReturnPreservesFreezeAndClearsRentalReference"
+      ],
+      "additional_evidence": "CI 48023776618; real Compose E2E 48023776607; preservation participant failure test uses stub HTTP."
+    },
+    "PRS-BR-012": {
+      "status": "verified",
+      "tests": [
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::freezeAndResolveAreIdempotent",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::multipleRiskHoldsRestoreOriginalRentalLifecycleOnce"
+      ],
+      "additional_evidence": "CI 48023776618; real Compose E2E 48023776607; preservation participant failure test uses stub HTTP."
+    },
+    "PRS-BR-013": {
+      "status": "verified",
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::multipleRiskHoldsRestoreOriginalRentalLifecycleOnce",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::committedRentalReturnPreservesFreezeAndClearsRentalReference"
+      ],
+      "additional_evidence": "CI 48023776618; real Compose E2E 48023776607; preservation participant failure test uses stub HTTP."
+    },
+    "PRS-BR-014": {
+      "status": "verified",
+      "tests": [
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::partialFailuresPersistAndResumeWithoutFalseCompletion"
+      ],
+      "additional_evidence": "CI 48023776618; real Compose E2E 48023776607; preservation participant failure test uses stub HTTP."
+    }
+  }
+}

@@ -30,13 +30,13 @@ public class AssetController {
     if (keyword != null && !keyword.isBlank()) { where.append(" AND (battery_code LIKE ? OR serial_no LIKE ?)"); args.add("%"+keyword+"%"); args.add("%"+keyword+"%"); }
     Long total = jdbc.queryForObject("SELECT COUNT(*) FROM battery_asset"+where,args.toArray(),Long.class);
     args.add(size); args.add((page-1)*size);
-    List<Map<String,Object>> rows = jdbc.queryForList("SELECT id,tenant_id AS tenantId,battery_code AS batteryCode,serial_no AS serialNo,model_code AS modelCode,lifecycle_status AS status,health_status AS healthStatus,current_location_type AS locationType,current_location_id AS locationId,soc,soh,version,created_at AS createdAt,updated_at AS updatedAt FROM battery_asset"+where+" ORDER BY id DESC LIMIT ? OFFSET ?",args.toArray());
+    List<Map<String,Object>> rows = jdbc.queryForList("SELECT id,tenant_id AS tenantId,battery_code AS batteryCode,serial_no AS serialNo,model_code AS modelCode,lifecycle_status AS status,pre_freeze_status AS preFreezeStatus,health_status AS healthStatus,current_location_type AS locationType,current_location_id AS locationId,soc,soh,version,created_at AS createdAt,updated_at AS updatedAt FROM battery_asset"+where+" ORDER BY id DESC LIMIT ? OFFSET ?",args.toArray());
     return Map.of("data",rows,"page",page,"size",size,"total",total == null ? 0 : total);
   }
 
   @GetMapping("/{id}")
   public Map<String,Object> detail(@PathVariable long id,@RequestParam(defaultValue="1") long tenantId) {
-    List<Map<String,Object>> rows=jdbc.queryForList("SELECT id,tenant_id AS tenantId,battery_code AS batteryCode,serial_no AS serialNo,model_code AS modelCode,owner_org_id AS ownerOrgId,rental_ref AS rentalRef,lifecycle_status AS status,health_status AS healthStatus,current_location_type AS locationType,current_location_id AS locationId,soc,soh,version,created_at AS createdAt,updated_at AS updatedAt FROM battery_asset WHERE id=? AND tenant_id=?",id,tenantId);
+    List<Map<String,Object>> rows=jdbc.queryForList("SELECT id,tenant_id AS tenantId,battery_code AS batteryCode,serial_no AS serialNo,model_code AS modelCode,owner_org_id AS ownerOrgId,rental_ref AS rentalRef,lifecycle_status AS status,pre_freeze_status AS preFreezeStatus,health_status AS healthStatus,current_location_type AS locationType,current_location_id AS locationId,soc,soh,version,created_at AS createdAt,updated_at AS updatedAt FROM battery_asset WHERE id=? AND tenant_id=?",id,tenantId);
     if(rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"电池资产不存在");
     return Map.of("data",rows.get(0));
   }
@@ -67,10 +67,11 @@ public class AssetController {
   @PostMapping("/{id}/transitions")
   public Map<String,Object> transition(@PathVariable long id,@Valid @RequestBody TransitionRequest r) {
     return jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Map<String,Object>>) c -> {
-      try(var ps=c.prepareStatement("SELECT tenant_id,lifecycle_status,version,rental_ref FROM battery_asset WHERE id=? AND tenant_id=? FOR UPDATE")) {
+      try(var ps=c.prepareStatement("SELECT tenant_id,lifecycle_status,version,rental_ref,pre_freeze_status FROM battery_asset WHERE id=? AND tenant_id=? FOR UPDATE")) {
         ps.setLong(1,id); ps.setLong(2,r.tenantId());
         try(var rs=ps.executeQuery()) {
           if(!rs.next()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"电池资产不存在");
+          if(rs.getString("pre_freeze_status")!=null || r.toStatus()==BatteryStatus.FROZEN) throw new ResponseStatusException(HttpStatus.CONFLICT,"冻结及解除冻结请通过保全流程");
           if(rs.getString("rental_ref")!=null) throw new ResponseStatusException(HttpStatus.CONFLICT,"资产由租赁流程持有");
           String from=rs.getString("lifecycle_status"); long version=rs.getLong("version");
           if(!allowed(from,r.toStatus().name())) throw new ResponseStatusException(HttpStatus.CONFLICT,"非法状态流转: "+from+" -> "+r.toStatus());

@@ -18,3 +18,5 @@ Expiry currently emits no outbox event. Eligible re-inbound and asset identity p
 
 ## Rental ownership (CHG-20261208-006)
 Claim only matching DISPATCHED inventory with no existing claim; store durable rental reference. Ordinary returns reject claimed inventory. Rental-authorized return reuses inventory row and persists return order, transaction, movement revision, outbox and replay receipt atomically. Identical replay returns original order; different destination conflicts. See rental spec rules RNT-BR-002/004/005.
+
+Risk gate (PRS-BR-011) independently blocks new inventory movements, reservation/dispatch, return, claim, and loss adjustment; reservation release/expiry permitted. Inventory state unchanged by hold; riskHoldCount exposed.
