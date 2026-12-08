@@ -13,3 +13,11 @@ Source: backend/telemetry-service/src/main/java/me/coderman/batteryams/telemetry
 
 ## Open decisions
 Latest all-battery query uses MAX(id), single battery uses reported_at; out-of-order readings can differ. Alarm deduplication and risk integration not observed. Batch nested validation requires tenantId before replacement; confirm intended API.
+
+## Proposed telemetry risk integration (CHG-20261208-008)
+- TEL-BR-009: Maintain per-tenant/battery chronological watermark in transaction with reading and alarms. Older/equal reportedAt retained for history but do not open new alarms. Latest queries select reportedAt then id consistently.
+- TEL-BR-010: At most one unresolved alarm episode per tenant/battery/type; repeated threshold violations do not create duplicate alarms. Resolve frees episode slot; new later abnormal reading can open new episode. Existing thresholds retained as Demo rules.
+- TEL-BR-011: HIGH and CRITICAL alarms persist a pending risk link in the same local transaction. MEDIUM remains telemetry-only. Scheduler/explicit retry creates idempotent preservation risk keyed by alarm number; exact tenant asset code lookup; unknown asset stays pending with error.
+- TEL-BR-012: CRITICAL risk automatically invokes managed freeze using preservation workflow; HIGH creates OPEN risk for review. Link completes only on acknowledged risk creation (HIGH) or confirmed FROZEN/explicitly RESOLVED risk (CRITICAL). Risk creation and freeze replay never duplicate holds.
+- TEL-BR-013: Acknowledgement and alarm resolution do not resolve risk or unfreeze assets. Risk disposition is explicit in preservation; normal readings do not auto-unfreeze. New unresolved episode after manual alarm resolution may create another independent hold.
+- TEL-BR-014: Tenant-scoped alarm detail/list expose risk ID, link status/error; pending link persists on dependency failure and retries. No cross-database transaction or real BMS/production thresholds/authorization claim.

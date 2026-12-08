@@ -1,0 +1,2 @@
+# Specify / Clarify
+Roadmap item 05. Preserve existing demo threshold values. Engineering defaults: HIGH creates risk; CRITICAL automatically requests managed freeze; MEDIUM local only. One unresolved episode per battery/type; no automatic thaw, separate alarm and risk resolution. Older/equal timestamp reading retained but not eligible to create alarms. No device protocol, billing, workorder, or frontend scope. Defaults not separately user-confirmed.
