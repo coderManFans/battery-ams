@@ -1,0 +1,73 @@
+package me.coderman.batteryams.asset.messaging;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.flywaydb.core.Flyway;
+import static org.junit.jupiter.api.Assertions.*;
+
+@EnabledIfEnvironmentVariable(named="AMS_TEST_MYSQL_URL",matches=".+")
+class ConsumedEventMysqlTest {
+  static JdbcTemplate jdbc;
+  static TransactionTemplate tx;
+  static ConsumedEventService service;
+  static final ObjectMapper mapper=new ObjectMapper();
+
+  @BeforeAll static void setup() {
+    var ds=new DriverManagerDataSource(System.getenv("AMS_TEST_MYSQL_URL"),"root",System.getenv("AMS_TEST_MYSQL_PASSWORD"));
+    Flyway.configure().dataSource(ds).load().migrate();
+    jdbc=new JdbcTemplate(ds);
+    tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
+    service=new ConsumedEventService(jdbc);
+  }
+
+  @BeforeEach void seed() {
+    jdbc.update("DELETE FROM consumed_event WHERE tenant_id=987654");
+    jdbc.update("DELETE FROM battery_asset WHERE tenant_id=987654");
+    jdbc.update("DELETE FROM battery_model WHERE tenant_id=987654");
+    jdbc.update("INSERT INTO battery_model(tenant_id,model_code,model_name,manufacturer,chemistry,nominal_voltage,nominal_capacity_ah,rated_energy_wh,cycle_life,enabled) VALUES(987654,\'MODEL\',\'Integration model\',\'Test\',\'LFP\',48,52,2496,1800,1)");
+    jdbc.update("INSERT INTO battery_asset(tenant_id,battery_code,serial_no,model_code,owner_org_id,lifecycle_status,health_status,current_location_type,current_location_id,version) VALUES(987654,'IT-A','IT-A','MODEL',1,'AVAILABLE','NORMAL','WAREHOUSE',12,0)");
+  }
+
+  void consume(String id,String codes,String revisions) throws Exception {
+    var event=mapper.readTree("""
+      {"eventId":"%s","tenantId":987654,"eventType":"warehouse.outbound.completed","aggregateType":"OUTBOUND_ORDER","aggregateId":"IT-OUT","data":{"warehouseId":12,"batteryCodes":%s,"movementRevisions":%s}}
+      """.formatted(id,codes,revisions));
+    tx.executeWithoutResult(status->service.record(event,event.toString()));
+  }
+
+  long revision() {
+    return jdbc.queryForObject("SELECT warehouse_movement_revision FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",Long.class);
+  }
+
+  @Test void duplicateDeliveryCommitsOnlyOnce() throws Exception {
+    consume("IT-dup","[\"IT-A\"]","{\"IT-A\":1}");
+    consume("IT-dup","[\"IT-A\"]","{\"IT-A\":1}");
+    assertEquals(1,revision());
+    assertEquals(1L,jdbc.queryForObject("SELECT version FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",Long.class));
+    assertNull(jdbc.queryForObject("SELECT current_location_id FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",Long.class));
+    assertEquals("AVAILABLE",jdbc.queryForObject("SELECT lifecycle_status FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",String.class));
+  }
+
+  @Test void batchFailureRollsBackInboxAndEarlierMutation() {
+    assertThrows(IllegalStateException.class,()->consume("IT-rollback","[\"IT-A\",\"IT-MISSING\"]","{\"IT-A\":1,\"IT-MISSING\":1}"));
+    assertEquals(0,revision());
+    assertEquals(12L,jdbc.queryForObject("SELECT current_location_id FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",Long.class));
+    assertEquals(0L,jdbc.queryForObject("SELECT COUNT(*) FROM consumed_event WHERE event_id='IT-rollback'",Long.class));
+  }
+
+  @Test void concurrentDuplicateCommitsOnlyOnce() throws Exception {
+    try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+      var first=pool.submit(()->{consume("IT-concurrent","[\"IT-A\"]","{\"IT-A\":1}");return null;});
+      var second=pool.submit(()->{consume("IT-concurrent","[\"IT-A\"]","{\"IT-A\":1}");return null;});
+      first.get(30,java.util.concurrent.TimeUnit.SECONDS);
+      second.get(30,java.util.concurrent.TimeUnit.SECONDS);
+    }
+    assertEquals(1,revision());
+    assertEquals(1L,jdbc.queryForObject("SELECT COUNT(*) FROM consumed_event WHERE event_id='IT-concurrent'",Long.class));
+  }
+}

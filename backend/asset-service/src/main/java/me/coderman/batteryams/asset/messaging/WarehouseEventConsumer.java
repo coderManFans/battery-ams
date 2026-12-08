@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.spring.core.RocketMQListener;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -42,11 +41,7 @@ public class WarehouseEventConsumer implements RocketMQListener<String> {
       throw new IllegalStateException("Event is being processed by another consumer: " + eventId);
     }
     try {
-      try {
-        consumedEvents.record(event, payload);
-      } catch (DuplicateKeyException duplicate) {
-        // Already committed by a previous delivery: acknowledge this duplicate.
-      }
+      consumedEvents.record(event, payload);
     } finally {
       lock.release(lockHandle);
     }

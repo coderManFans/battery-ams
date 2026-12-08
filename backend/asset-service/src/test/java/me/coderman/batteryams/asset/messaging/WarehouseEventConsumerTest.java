@@ -35,7 +35,7 @@ class WarehouseEventConsumerTest {
   }
 
   @Test
-  void duplicateDatabaseEventIsAcknowledgedAndLockReleased() {
+  void projectionDuplicateFailsDeliveryAndLockReleased() {
     String payload = """
       {"eventId":"evt-101","tenantId":1,"eventType":"warehouse.inbound.completed",
        "aggregateType":"INBOUND_ORDER","aggregateId":"IN-101","data":{"warehouseId":2,"batteryCodes":["BAT-1"]}}
@@ -43,7 +43,7 @@ class WarehouseEventConsumerTest {
     when(lock.tryAcquire(eq("evt-101"), any())).thenReturn("redis-key|token");
     doThrow(new DuplicateKeyException("duplicate")).when(consumed).record(any(), eq(payload));
 
-    assertDoesNotThrow(() -> consumer.onMessage(payload));
+    assertThrows(DuplicateKeyException.class, () -> consumer.onMessage(payload));
     verify(lock).release("redis-key|token");
   }
 

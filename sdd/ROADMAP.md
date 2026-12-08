@@ -1,0 +1,18 @@
+# Phase 1 delivery boundary
+
+User-approved scope: complete items 01–09 through the full SDD lifecycle, verify and merge each change, then stop new Battery AMS feature development. Item 10 is a separate guided integration phase performed with the user on their local development/testing platform.
+
+| ID | Scope | Priority |
+|---|---|---|
+| 01 | Outbound asset synchronization acceptance and merge | P0 |
+| 02 | Battery return and re-inbound | P0 |
+| 03 | Rental, renewal and termination | P0 |
+| 04 | Asset preservation and freeze integration | P0 |
+| 05 | Telemetry alarm and risk integration | P0 |
+| 06 | Repair, inspection and maintenance work orders | P1 |
+| 07 | Rental billing and settlement | P1 |
+| 08 | Complete frontend business flows | P1 |
+| 09 | Operations statistics and dashboard | P2 |
+| 10 | Guided local development/testing platform integration | Separate phase |
+
+Each change follows Specify, Clarify, Plan, Checklist, Tasks, Analyze, Implement, Verify, Converge, with evidence and approval as required by governance. Do not expand historical migration or legacy replay work. Preserve normal transaction and message idempotency checks. Stop after 09; do not autonomously expand feature scope. Prepare API contracts, test data, startup instructions, business scenarios and acceptance evidence for guided integration. Confirm actual local platform interfaces with user at handoff.
