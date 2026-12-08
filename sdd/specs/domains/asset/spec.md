@@ -28,3 +28,5 @@ Asset rental activation and release commands are transactional and receipt-idemp
 Managed risk holds (PRS-BR-010/012/013) freeze AVAILABLE/IN_SERVICE, capture and restore original lifecycle after last release, preserve rental ownership. Manual freeze/managed thaw requires preservation. Previously committed movement may project while managed FROZEN without thawing.
 
 Telemetry risk uses exact tenant/battery-code lookup GET /api/v1/assets/by-code (TEL-BR-011); no fuzzy association. Freeze still follows preservation ownership and eligibility rules.
+
+Workorder-managed isolation uses the verified preservation hold protocol (WO-BR-011/013), not a new lifecycle transition; last release restores captured status while other holds remain active.

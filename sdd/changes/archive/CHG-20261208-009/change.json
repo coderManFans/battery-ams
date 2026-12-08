@@ -2,7 +2,7 @@
   "id": "CHG-20261208-009",
   "title": "Repair, inspection and maintenance work order lifecycle",
   "kind": "business",
-  "status": "verifying",
+  "status": "archived",
   "base_commit": "334b90af81cdde9c694ccada01708b8d0e8bb0e6",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
@@ -21,5 +21,6 @@
     "WO-BR-013",
     "WO-BR-014"
   ],
-  "verification": "NOT_RUN"
+  "verification": "PASS",
+  "verified_source_commit": "be6cf0de3f28655e5e6d5bc59842fe7c8f56502a"
 }

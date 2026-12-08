@@ -8,8 +8,8 @@ User-approved scope: complete items 01–09 through the full SDD lifecycle, veri
 | 02 | Battery return and re-inbound (merged PR #4; CHG-20261204-005 archived) | P0 |
 | 03 | Rental, renewal and termination (merged PR #5; CHG-20261208-006 archived) | P0 |
 | 04 | Asset preservation and freeze integration (merged PR #6; CHG-20261208-007 archived) | P0 |
-| 05 | Telemetry alarm and risk integration (verified at bf76c80; CHG-20261208-008 archived; PR #7 merge gated by CI) | P0 |
-| 06 | Repair, inspection and maintenance work orders | P1 |
+| 05 | Telemetry alarm and risk integration (merged PR #7; CHG-20261208-008 archived) | P0 |
+| 06 | Repair, inspection and maintenance work orders (verified at be6cf0d; CHG-20261208-009 archived; PR #8 merge gated by CI) | P1 |
 | 07 | Rental billing and settlement | P1 |
 | 08 | Complete frontend business flows | P1 |
 | 09 | Operations statistics and dashboard | P2 |
