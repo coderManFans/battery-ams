@@ -18,7 +18,7 @@ def verify(root, output):
     if not clean:
         raise ValueError("Verification requires clean checkout")
     steps = [
-        ("backend", ["mvn", "-B", "-f", "backend/pom.xml", "-pl", "asset-service,warehouse-service,workorder-service,preservation-service,telemetry-service", "-am", "test"], root),
+        ("backend", ["mvn", "-B", "-f", "backend/pom.xml", "-pl", "asset-service,warehouse-service,workorder-service,preservation-service,telemetry-service,rental-service", "-am", "test"], root),
         ("frontend", ["npm", "run", "build"], root / "frontend"),
         ("docker-config", ["docker", "compose", "-f", "deploy/docker-compose.yml", "-f", "deploy/docker-compose.full.yml", "config", "--quiet"], root),
     ]

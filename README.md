@@ -44,3 +44,6 @@
 ## 重要说明
 
 这是用于学习和演示的项目，不连接真实 BMS、换电站 PLC、车辆或生产业务系统。所有演示数据均为模拟数据。
+
+## 电池租赁（已验证垂直切片）
+独立 rental-service / rental_db，端口 8086。支持租赁、续租、退租、状态查询和待处理流程重试；依赖资产与仓储服务。启动：`docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.full.yml up --build -d asset-service warehouse-service rental-service`。接口说明见 [docs/RENTAL_API.md](docs/RENTAL_API.md)。已有 MySQL 开发卷需要先创建 rental_db，不需要删除数据卷。
