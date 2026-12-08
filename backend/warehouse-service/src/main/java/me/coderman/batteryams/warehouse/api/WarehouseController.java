@@ -94,33 +94,37 @@ public class WarehouseController {
   @PostMapping("/returns")
   @ResponseStatus(HttpStatus.CREATED)
   @Transactional
-  public Map<String,Object> returnBatteries(@Valid @RequestBody InboundRequest r) {
+  public Map<String,Object> returnBatteries(@Valid @RequestBody InboundRequest r) { return doReturn(r,null); }
+
+  private Map<String,Object> doReturn(InboundRequest r,String rentalRef) {
     validateInboundItems(r.items());
     requireWarehouse(r.tenantId(),r.warehouseId());
     if(jdbc.queryForObject("SELECT COUNT(*) FROM warehouse_location WHERE id=? AND warehouse_id=? AND tenant_id=? AND status='ACTIVE'",Integer.class,r.locationId(),r.warehouseId(),r.tenantId())==0)
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"库位不存在或不可用");
     var ordered=r.items().stream().sorted(java.util.Comparator.comparing(BatteryLine::batteryId)).toList();
-    for(BatteryLine line:ordered) verifyReturnAsset(r.tenantId(),line);
+    for(BatteryLine line:ordered) verifyReturnAsset(r.tenantId(),line,rentalRef);
     for(BatteryLine line:ordered) {
-      var rows=jdbc.queryForList("SELECT battery_code,model_code,status FROM inventory_item WHERE tenant_id=? AND battery_id=? FOR UPDATE",r.tenantId(),line.batteryId());
-      if(rows.size()!=1 || !"DISPATCHED".equals(rows.get(0).get("status")) || !line.batteryCode().equals(rows.get(0).get("battery_code")) || !line.modelCode().equals(rows.get(0).get("model_code")))
+      var rows=jdbc.queryForList("SELECT battery_code,model_code,status,rental_ref FROM inventory_item WHERE tenant_id=? AND battery_id=? FOR UPDATE",r.tenantId(),line.batteryId());
+      if(rows.size()!=1 || !"DISPATCHED".equals(rows.get(0).get("status")) || !line.batteryCode().equals(rows.get(0).get("battery_code")) || !line.modelCode().equals(rows.get(0).get("model_code")) || !java.util.Objects.equals(rentalRef,rows.get(0).get("rental_ref")))
         throw new ResponseStatusException(HttpStatus.CONFLICT,"电池不符合归还条件: "+line.batteryCode());
     }
     String orderNo="RT"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase();
     jdbc.update("INSERT INTO inbound_order(tenant_id,order_no,warehouse_id,status,operator_id) VALUES(?,?,?,'COMPLETED',?)",r.tenantId(),orderNo,r.warehouseId(),r.operatorId());
     for(BatteryLine line:ordered) {
-      int changed=jdbc.update("UPDATE inventory_item SET warehouse_id=?,location_id=?,status='AVAILABLE',received_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND battery_id=? AND status='DISPATCHED'",r.warehouseId(),r.locationId(),r.tenantId(),line.batteryId());
+      int changed=jdbc.update("UPDATE inventory_item SET warehouse_id=?,location_id=?,status='AVAILABLE',rental_ref=NULL,received_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND battery_id=? AND status='DISPATCHED'",r.warehouseId(),r.locationId(),r.tenantId(),line.batteryId());
       if(changed!=1) throw new ResponseStatusException(HttpStatus.CONFLICT,"库存状态已变化");
       jdbc.update("INSERT INTO inventory_transaction(tenant_id,transaction_no,transaction_type,battery_id,battery_code,warehouse_id,to_location_id,order_no,operator_id) VALUES(?,?,'RETURN',?,?,?,?,?,?)",r.tenantId(),UUID.randomUUID().toString(),line.batteryId(),line.batteryCode(),r.warehouseId(),r.locationId(),orderNo,r.operatorId());
     }
-    outbox.append(r.tenantId(),"INBOUND_ORDER",orderNo,"warehouse.inbound.completed","battery-warehouse-events","INBOUND_COMPLETED",Map.of("warehouseId",r.warehouseId(),"batteryCodes",ordered.stream().map(BatteryLine::batteryCode).toList(),"itemCount",ordered.size(),"operation","RETURN"));
+    var eventData=new java.util.HashMap<String,Object>(Map.of("warehouseId",r.warehouseId(),"batteryCodes",ordered.stream().map(BatteryLine::batteryCode).toList(),"itemCount",ordered.size(),"operation","RETURN"));
+    if(rentalRef!=null)eventData.put("rentalRef",rentalRef);
+    outbox.append(r.tenantId(),"INBOUND_ORDER",orderNo,"warehouse.inbound.completed","battery-warehouse-events","INBOUND_COMPLETED",eventData);
     return Map.of("data",Map.of("orderNo",orderNo,"status","COMPLETED","itemCount",ordered.size()));
   }
 
   @org.springframework.beans.factory.annotation.Value("${ams.asset.base-url:${ASSET_SERVICE_URL:http://localhost:8081}}")
   private String assetBaseUrl="http://localhost:8081";
 
-  private void verifyReturnAsset(long tenantId,BatteryLine line) {
+  private void verifyReturnAsset(long tenantId,BatteryLine line,String rentalRef) {
     com.fasterxml.jackson.databind.JsonNode asset;
     try {
       var factory=new org.springframework.http.client.SimpleClientHttpRequestFactory();
@@ -134,9 +138,51 @@ public class WarehouseController {
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"无法验证资产归还资格",e);
     }
     var row=asset==null?com.fasterxml.jackson.databind.node.MissingNode.getInstance():asset.path("data");
-    if(row.path("id").asLong(-1)!=line.batteryId() || row.path("tenantId").asLong(-1)!=tenantId || !line.batteryCode().equals(row.path("batteryCode").asText()) || !line.modelCode().equals(row.path("modelCode").asText()) || !"AVAILABLE".equals(row.path("status").asText()) || !row.path("locationId").isNull() || !row.path("locationType").isNull())
+    if(row.path("id").asLong(-1)!=line.batteryId() || row.path("tenantId").asLong(-1)!=tenantId || !line.batteryCode().equals(row.path("batteryCode").asText()) || !line.modelCode().equals(row.path("modelCode").asText()) || !"AVAILABLE".equals(row.path("status").asText()) || !row.path("locationId").isNull() || !row.path("locationType").isNull() || (rentalRef==null ? !row.path("rentalRef").isNull() && !row.path("rentalRef").isMissingNode() : !rentalRef.equals(row.path("rentalRef").asText())))
       throw new ResponseStatusException(HttpStatus.CONFLICT,"资产不符合归还条件: "+line.batteryCode());
   }
+
+  public record RentalClaimRequest(@NotNull @jakarta.validation.constraints.Positive Long tenantId,@NotBlank @jakarta.validation.constraints.Size(max=64) String rentalRef,@NotNull @Valid BatteryLine item) {}
+  public record RentalReturnRequest(@NotNull @jakarta.validation.constraints.Positive Long tenantId,@NotBlank @jakarta.validation.constraints.Size(max=64) String rentalRef,@NotNull Long warehouseId,@NotNull Long locationId,@NotNull Long operatorId,@NotNull @Valid BatteryLine item) {}
+
+  @PostMapping("/rental-claims") @Transactional
+  public Map<String,Object> claimRental(@Valid @RequestBody RentalClaimRequest r) {
+    var line=r.item();
+    var rows=jdbc.queryForList("SELECT battery_code,model_code,status,rental_ref FROM inventory_item WHERE tenant_id=? AND battery_id=? FOR UPDATE",r.tenantId(),line.batteryId());
+    if(rows.size()!=1)throw rentalConflict("Inventory missing");
+    var prior=jdbc.queryForList("SELECT * FROM warehouse_rental_claim WHERE tenant_id=? AND rental_ref=? FOR UPDATE",r.tenantId(),r.rentalRef());
+    if(!prior.isEmpty()){
+      verifyClaimIdentity(prior.get(0),line);
+      return Map.of("data",Map.of("claimed",true,"status",prior.get(0).get("status")));
+    }
+    var row=rows.get(0);
+    if(!"DISPATCHED".equals(row.get("status"))||row.get("rental_ref")!=null||!line.batteryCode().equals(row.get("battery_code"))||!line.modelCode().equals(row.get("model_code")))throw rentalConflict("Inventory not eligible");
+    jdbc.update("UPDATE inventory_item SET rental_ref=? WHERE tenant_id=? AND battery_id=?",r.rentalRef(),r.tenantId(),line.batteryId());
+    jdbc.update("INSERT INTO warehouse_rental_claim(tenant_id,rental_ref,battery_id,battery_code,model_code,status) VALUES(?,?,?,?,?,'CLAIMED')",r.tenantId(),r.rentalRef(),line.batteryId(),line.batteryCode(),line.modelCode());
+    return Map.of("data",Map.of("claimed",true,"status","CLAIMED"));
+  }
+
+  @PostMapping("/rental-returns") @Transactional
+  public Map<String,Object> returnRental(@Valid @RequestBody RentalReturnRequest r) {
+    var line=r.item();
+    var rows=jdbc.queryForList("SELECT * FROM warehouse_rental_claim WHERE tenant_id=? AND rental_ref=? FOR UPDATE",r.tenantId(),r.rentalRef());
+    if(rows.size()!=1)throw rentalConflict("Rental claim missing");
+    var claim=rows.get(0);
+    verifyClaimIdentity(claim,line);
+    if("RETURNED".equals(claim.get("status"))){
+      if(!r.warehouseId().equals(claim.get("return_warehouse_id"))||!r.locationId().equals(claim.get("return_location_id"))||!r.operatorId().equals(claim.get("return_operator_id")))throw rentalConflict("Return replay parameters differ");
+      return Map.of("data",Map.of("orderNo",claim.get("return_order_no"),"status","COMPLETED","itemCount",1));
+    }
+    var result=doReturn(new InboundRequest(r.tenantId(),r.warehouseId(),r.locationId(),r.operatorId(),List.of(line)),r.rentalRef());
+    var data=(Map<?,?>)result.get("data");
+    jdbc.update("UPDATE warehouse_rental_claim SET status='RETURNED',return_warehouse_id=?,return_location_id=?,return_operator_id=?,return_order_no=? WHERE tenant_id=? AND rental_ref=?",r.warehouseId(),r.locationId(),r.operatorId(),data.get("orderNo"),r.tenantId(),r.rentalRef());
+    return result;
+  }
+
+  private void verifyClaimIdentity(Map<String,Object> row,BatteryLine line){
+    if(((Number)row.get("battery_id")).longValue()!=line.batteryId()||!line.batteryCode().equals(row.get("battery_code"))||!line.modelCode().equals(row.get("model_code")))throw rentalConflict("Rental claim identity mismatch");
+  }
+  private ResponseStatusException rentalConflict(String reason){return new ResponseStatusException(HttpStatus.CONFLICT,reason);}
 
   @PostMapping("/outbound")
   @Transactional

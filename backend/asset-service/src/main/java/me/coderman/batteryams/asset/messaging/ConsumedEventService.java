@@ -55,7 +55,7 @@ public class ConsumedEventService {
       if (code.isBlank()) throw new IllegalArgumentException("Inbound event contains blank batteryCode");
       int changed = jdbc.update(
         "UPDATE battery_asset SET current_location_type='WAREHOUSE',current_location_id=?,lifecycle_status=CASE WHEN lifecycle_status='REGISTERED' THEN 'AVAILABLE' ELSE lifecycle_status END,version=version+1,updated_at=CURRENT_TIMESTAMP(3) " +
-        "WHERE tenant_id=? AND battery_code=? AND lifecycle_status IN ('REGISTERED','AVAILABLE') AND warehouse_movement_revision=0",
+        "WHERE tenant_id=? AND battery_code=? AND lifecycle_status IN ('REGISTERED','AVAILABLE') AND warehouse_movement_revision=0 AND rental_ref IS NULL",
         warehouseId, tenantId, code);
       if (changed != 1) throw new IllegalStateException("Inbound event cannot reconcile asset: " + code);
     }
@@ -71,7 +71,7 @@ public class ConsumedEventService {
       if (code.isBlank()) throw new IllegalArgumentException("Transfer event contains blank batteryCode");
       int changed = jdbc.update(
         "UPDATE battery_asset SET current_location_type='WAREHOUSE',current_location_id=?,version=version+1,updated_at=CURRENT_TIMESTAMP(3) " +
-        "WHERE tenant_id=? AND battery_code=? AND lifecycle_status='AVAILABLE' AND warehouse_movement_revision=0",
+        "WHERE tenant_id=? AND battery_code=? AND lifecycle_status='AVAILABLE' AND warehouse_movement_revision=0 AND rental_ref IS NULL",
         toWarehouseId, tenantId, code);
       if (changed != 1) throw new IllegalStateException("Transfer event cannot reconcile asset: " + code);
     }
@@ -81,6 +81,8 @@ public class ConsumedEventService {
     long destination = requiredLong(data, transfer ? "toWarehouseId" : "warehouseId");
     long source = transfer ? requiredLong(data,"fromWarehouseId") : 0;
     boolean returning = !transfer && "RETURN".equals(data.path("operation").asText());
+    String rentalRef = data.path("rentalRef").asText("");
+    if (!rentalRef.isEmpty() && !returning) throw new IllegalArgumentException("Rental reference only allowed for return");
     JsonNode revisions=data.path("movementRevisions"), codes=data.path("batteryCodes");
     if (!revisions.isObject() || !codes.isArray() || codes.isEmpty()) throw new IllegalArgumentException("Invalid movement payload");
     var sorted = new java.util.TreeSet<String>();
@@ -101,6 +103,13 @@ public class ConsumedEventService {
       if (returning && (row.get("locationType") != null || row.get("locationId") != null))
         throw new IllegalStateException("Return asset already assigned: "+code);
       String lifecycle=returning ? "lifecycle_status='AVAILABLE' AND current_location_type IS NULL AND current_location_id IS NULL" : transfer ? "lifecycle_status='AVAILABLE'" : "lifecycle_status IN ('REGISTERED','AVAILABLE')";
+      if (!rentalRef.isEmpty()) {
+        int changed=jdbc.update("UPDATE battery_asset SET current_location_type='WAREHOUSE',current_location_id=?,rental_ref=NULL,warehouse_movement_revision=?,version=version+1,updated_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND battery_code=? AND warehouse_movement_revision=? AND rental_ref=? AND "+lifecycle,destination,revision,tenantId,code,current,rentalRef);
+        if(changed!=1)throw new IllegalStateException("Rental return ownership conflict: "+code);
+        jdbc.update("INSERT INTO asset_rental_receipt(tenant_id,rental_ref,action,battery_id,operator_id) SELECT tenant_id,?,'RETURNED',id,0 FROM battery_asset WHERE tenant_id=? AND battery_code=?",rentalRef,tenantId,code);
+        continue;
+      }
+      lifecycle+=" AND rental_ref IS NULL";
       int changed=jdbc.update("UPDATE battery_asset SET current_location_type='WAREHOUSE',current_location_id=?,lifecycle_status=CASE WHEN lifecycle_status='REGISTERED' THEN 'AVAILABLE' ELSE lifecycle_status END,warehouse_movement_revision=?,version=version+1,updated_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND battery_code=? AND warehouse_movement_revision=? AND "+lifecycle,destination,revision,tenantId,code,current);
       if (changed!=1) throw new IllegalStateException("Arrival projection conflict: "+code);
     }
