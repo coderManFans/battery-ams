@@ -13,7 +13,7 @@ def api(port, path, body=None):
         with urlopen(request, timeout=10) as response:
             return json.load(response)["data"]
     except HTTPError as exc:
-        raise RuntimeError(f"{request.method} {request.full_url}: HTTP {exc.code}: {exc.read().decode(errors='replace')}") from exc
+        raise RuntimeError(f"{request.get_method()} {request.full_url}: HTTP {exc.code}: {exc.read().decode(errors='replace')}") from exc
 
 def reject(port, path, body, expected):
     request = Request(f"http://127.0.0.1:{port}/api/v1/{path}",

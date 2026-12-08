@@ -33,6 +33,8 @@ public class RentalController {
   @PostMapping("/{ref}/renewals") public Map<String,Object> renew(@PathVariable String ref,@Valid @RequestBody Renew r){return Map.of("data",workflow.renew(ref,r));}
   @PostMapping("/{ref}/terminate") public ResponseEntity<Map<String,Object>> terminate(@PathVariable String ref,@Valid @RequestBody Terminate r){return response(workflow.terminate(ref,r),200);}
   @PostMapping("/{ref}/retry") public ResponseEntity<Map<String,Object>> retry(@PathVariable String ref,@Valid @RequestBody Retry r){return response(workflow.advance(r.tenantId(),ref),200);}
+  @GetMapping("/billing-scan") public Map<String,Object> billingScan(@RequestParam(defaultValue="0") long afterId,@RequestParam(defaultValue="50") int size,@RequestParam(required=false) Long tenantId){return Map.of("data",workflow.billingScan(afterId,size,tenantId));}
+  @GetMapping("/{ref}/billing-snapshot") public Map<String,Object> billingSnapshot(@PathVariable String ref,@RequestParam long tenantId){return Map.of("data",workflow.billingSnapshot(tenantId,ref));}
   @GetMapping("/{ref}") public Map<String,Object> detail(@PathVariable String ref,@RequestParam long tenantId){return Map.of("data",workflow.detail(tenantId,ref));}
   @GetMapping public Map<String,Object> list(@RequestParam long tenantId,@RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="20") int size){return workflow.list(tenantId,page,size);}
   private ResponseEntity<Map<String,Object>> response(Map<String,Object> row,int ok){
@@ -52,7 +54,7 @@ class RentalWorkflow {
     var f=new SimpleClientHttpRequestFactory();f.setConnectTimeout(2000);f.setReadTimeout(4000);
     return RestClient.builder().baseUrl(url).requestFactory(f).build();
   }
-  private static final String VIEW="SELECT rental_ref AS rentalRef,tenant_id AS tenantId,battery_id AS batteryId,battery_code AS batteryCode,model_code AS modelCode,customer_id AS customerId,status,start_date AS startDate,end_date AS endDate,return_order_no AS returnOrderNo,last_error AS lastError FROM rental_order";
+  private static final String VIEW="SELECT rental_ref AS rentalRef,tenant_id AS tenantId,battery_id AS batteryId,battery_code AS batteryCode,model_code AS modelCode,customer_id AS customerId,status,start_date AS startDate,end_date AS endDate,return_order_no AS returnOrderNo,terminated_date AS terminatedDate,last_error AS lastError FROM rental_order";
   private ResponseStatusException conflict(String msg){return new ResponseStatusException(HttpStatus.CONFLICT,msg);}
   private ResponseStatusException missing(){return new ResponseStatusException(HttpStatus.NOT_FOUND,"Rental not found");}
   private long num(Map<String,Object> row,String key){return ((Number)row.get(key)).longValue();}
@@ -63,6 +65,25 @@ class RentalWorkflow {
   Map<String,Object> list(long tenant,int page,int size){
     if(tenant<=0||page<1||size<1||size>200)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid paging");
     return Map.of("data",jdbc.queryForList(VIEW+" WHERE tenant_id=? ORDER BY id DESC LIMIT ? OFFSET ?",tenant,size,(long)(page-1)*size),"page",page,"size",size,"total",jdbc.queryForObject("SELECT COUNT(*) FROM rental_order WHERE tenant_id=?",Long.class,tenant));
+  }
+  List<Map<String,Object>> billingScan(long afterId,int size){return billingScan(afterId,size,null);}
+  List<Map<String,Object>> billingScan(long afterId,int size,Long tenant){
+    if(afterId<0||size<1||size>200||tenant!=null&&tenant<=0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid scan cursor");
+    String base="SELECT id,tenant_id AS tenantId,rental_ref AS rentalRef FROM rental_order WHERE id>? AND status IN ('ACTIVE','RETURNING','TERMINATED')";
+    return tenant==null?jdbc.queryForList(base+" ORDER BY id LIMIT ?",afterId,size):jdbc.queryForList(base+" AND tenant_id=? ORDER BY id LIMIT ?",afterId,tenant,size);
+  }
+  Map<String,Object> billingSnapshot(long tenant,String ref){
+    return tx.execute(s->{
+      var row=lock(tenant,ref);
+      var result=new LinkedHashMap<String,Object>();
+      result.put("tenantId",tenant);result.put("rentalRef",ref);result.put("customerId",row.get("customer_id"));
+      result.put("modelCode",row.get("model_code"));result.put("status",row.get("status"));
+      result.put("startDate",row.get("start_date"));result.put("endDate",row.get("end_date"));
+      result.put("initialDays",row.get("initial_days"));result.put("revision",row.get("billing_revision"));
+      result.put("terminatedDate",row.get("terminated_date"));result.put("asOfDate",LocalDate.now(ZoneOffset.UTC));
+      result.put("renewals",jdbc.queryForList("SELECT request_id AS requestId,days,previous_end_date AS previousEndDate,new_end_date AS newEndDate FROM rental_renewal WHERE tenant_id=? AND rental_ref=? ORDER BY id",tenant,ref));
+      return result;
+    });
   }
   private JsonNode data(JsonNode response){
     if(response==null||!response.path("data").isObject())throw new IllegalStateException("Invalid participant response");
@@ -103,8 +124,9 @@ class RentalWorkflow {
       if(!prior.isEmpty()){if(!same(prior.get(0),"days",r.days())||!same(prior.get(0),"operator_id",r.operatorId()))throw conflict("Renewal replay parameters differ");return;}
       if(!"ACTIVE".equals(row.get("status")))throw conflict("Rental not active");
       LocalDate before=((java.sql.Date)row.get("end_date")).toLocalDate(),after=before.plusDays(r.days());
+      if(LocalDate.now(ZoneOffset.UTC).isAfter(before))throw conflict("Expired rental cannot renew; overdue days must not overlap renewal");
       jdbc.update("INSERT INTO rental_renewal(tenant_id,rental_ref,request_id,days,operator_id,previous_end_date,new_end_date) VALUES(?,?,?,?,?,?,?)",r.tenantId(),ref,r.requestId(),r.days(),r.operatorId(),before,after);
-      jdbc.update("UPDATE rental_order SET end_date=? WHERE tenant_id=? AND rental_ref=?",after,r.tenantId(),ref);
+      jdbc.update("UPDATE rental_order SET end_date=?,billing_revision=billing_revision+1 WHERE tenant_id=? AND rental_ref=?",after,r.tenantId(),ref);
     });
     return detail(r.tenantId(),ref);
   }
@@ -117,7 +139,7 @@ class RentalWorkflow {
       }
       if(!"ACTIVE".equals(row.get("status")))throw conflict("Rental not active");
       preflight(()->read(warehouse,"/api/v1/warehouses/rental-destination?tenantId={t}&warehouseId={w}&locationId={l}",r.tenantId(),r.warehouseId(),r.locationId()));
-      jdbc.update("UPDATE rental_order SET status='RETURNING',terminate_request_id=?,return_warehouse_id=?,return_location_id=?,return_operator_id=? WHERE tenant_id=? AND rental_ref=?",r.requestId(),r.warehouseId(),r.locationId(),r.operatorId(),r.tenantId(),ref);
+      jdbc.update("UPDATE rental_order SET status='RETURNING',billing_revision=billing_revision+1,terminate_request_id=?,return_warehouse_id=?,return_location_id=?,return_operator_id=? WHERE tenant_id=? AND rental_ref=?",r.requestId(),r.warehouseId(),r.locationId(),r.operatorId(),r.tenantId(),ref);
     });
     return advance(r.tenantId(),ref);
   }
@@ -131,14 +153,14 @@ class RentalWorkflow {
         if(status.equals("ACTIVATING")){
           post(warehouse,"/api/v1/warehouses/rental-claims",Map.of("tenantId",tenant,"rentalRef",ref,"item",item));
           post(asset,"/api/v1/assets/"+id+"/rental-activate",Map.of("tenantId",tenant,"rentalRef",ref,"operatorId",num(row,"operator_id")));
-          jdbc.update("UPDATE rental_order SET status='ACTIVE',last_error=NULL WHERE tenant_id=? AND rental_ref=?",tenant,ref);
+          jdbc.update("UPDATE rental_order SET status='ACTIVE',billing_revision=billing_revision+1,last_error=NULL WHERE tenant_id=? AND rental_ref=?",tenant,ref);
         }else{
           long operator=num(row,"return_operator_id");
           post(asset,"/api/v1/assets/"+id+"/rental-release",Map.of("tenantId",tenant,"rentalRef",ref,"operatorId",operator));
           var returned=post(warehouse,"/api/v1/warehouses/rental-returns",Map.of("tenantId",tenant,"rentalRef",ref,"warehouseId",num(row,"return_warehouse_id"),"locationId",num(row,"return_location_id"),"operatorId",operator,"item",item));
           var receipt=read(asset,"/api/v1/assets/{id}/rental-return-receipt?tenantId={t}&rentalRef={ref}",id,tenant,ref);
           if(receipt.path("returned").asBoolean(false)){
-            jdbc.update("UPDATE rental_order SET status='TERMINATED',active_battery_id=NULL,return_order_no=?,last_error=NULL WHERE tenant_id=? AND rental_ref=?",returned.path("orderNo").asText(),tenant,ref);
+            jdbc.update("UPDATE rental_order SET status='TERMINATED',billing_revision=billing_revision+1,terminated_date=UTC_DATE(),active_battery_id=NULL,return_order_no=?,last_error=NULL WHERE tenant_id=? AND rental_ref=?",returned.path("orderNo").asText(),tenant,ref);
           }else jdbc.update("UPDATE rental_order SET return_order_no=?,last_error='Awaiting asset return projection',updated_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND rental_ref=?",returned.path("orderNo").asText(),tenant,ref);
         }
       }catch(RestClientException|IllegalStateException e){

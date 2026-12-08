@@ -1,0 +1,19 @@
+server:
+  port: 8087
+spring:
+  application:
+    name: billing-service
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/billing_db?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:battery_demo}
+  flyway:
+    enabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+billing:
+  rental-url: ${RENTAL_SERVICE_URL:http://localhost:8086}
+  scan-delay-ms: 5000

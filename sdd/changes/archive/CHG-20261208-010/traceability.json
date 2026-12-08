@@ -1,0 +1,83 @@
+{
+  "rules": {
+    "BIL-BR-001": {
+      "status": "verified",
+      "tests": [
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::configuredTariffSelectsEffectiveVersionAndRejectsBackdating",
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::initialRenewalAndTariffSnapshotAreExactAndIdempotent"
+      ],
+      "additional_evidence": "CI 48036762094; real Compose smoke 48036762051/job/147375405504 including smoke_billing.py and smoke_billing_overdue.py. Billing DB tests mock authoritative rental source; overdue E2E uses synthetic disposable CI contract."
+    },
+    "BIL-BR-002": {
+      "status": "verified",
+      "tests": [
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::initialRenewalAndTariffSnapshotAreExactAndIdempotent"
+      ],
+      "additional_evidence": "CI 48036762094; real Compose smoke 48036762051/job/147375405504 including smoke_billing.py and smoke_billing_overdue.py. Billing DB tests mock authoritative rental source; overdue E2E uses synthetic disposable CI contract."
+    },
+    "BIL-BR-003": {
+      "status": "verified",
+      "tests": [
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::scheduledOverdueUsesCompletedUtcDaysAndStopsAtReturn",
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::lateRenewalRejectedButReplayOfOriginalRenewalAllowed"
+      ],
+      "additional_evidence": "CI 48036762094; real Compose smoke 48036762051/job/147375405504 including smoke_billing.py and smoke_billing_overdue.py. Billing DB tests mock authoritative rental source; overdue E2E uses synthetic disposable CI contract."
+    },
+    "BIL-BR-004": {
+      "status": "verified",
+      "tests": [
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::concurrentSyncAndPaymentsCannotDoubleChargeOrOvercollect",
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::schedulerRecordsFailureAndResumesAndCatchupIsBounded",
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::manualBatchAuditIsTenantScopedAndFailedRunsAreVisible"
+      ],
+      "additional_evidence": "CI 48036762094; real Compose smoke 48036762051/job/147375405504 including smoke_billing.py and smoke_billing_overdue.py. Billing DB tests mock authoritative rental source; overdue E2E uses synthetic disposable CI contract."
+    },
+    "BIL-BR-005": {
+      "status": "verified",
+      "tests": [
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::manualFeesAndCreditsHaveStrictReplayAndLimits"
+      ],
+      "additional_evidence": "CI 48036762094; real Compose smoke 48036762051/job/147375405504 including smoke_billing.py and smoke_billing_overdue.py. Billing DB tests mock authoritative rental source; overdue E2E uses synthetic disposable CI contract."
+    },
+    "BIL-BR-006": {
+      "status": "verified",
+      "tests": [
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::manualFeesAndCreditsHaveStrictReplayAndLimits",
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::fullyWaivedBillIsClearedNotPaidAndAccountingReconciles"
+      ],
+      "additional_evidence": "CI 48036762094; real Compose smoke 48036762051/job/147375405504 including smoke_billing.py and smoke_billing_overdue.py. Billing DB tests mock authoritative rental source; overdue E2E uses synthetic disposable CI contract."
+    },
+    "BIL-BR-007": {
+      "status": "verified",
+      "tests": [
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::orderPaymentAutoBillsAndAllocatesAndFailedPaymentHasNoCash"
+      ],
+      "additional_evidence": "CI 48036762094; real Compose smoke 48036762051/job/147375405504 including smoke_billing.py and smoke_billing_overdue.py. Billing DB tests mock authoritative rental source; overdue E2E uses synthetic disposable CI contract."
+    },
+    "BIL-BR-008": {
+      "status": "verified",
+      "tests": [
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::concurrentSyncAndPaymentsCannotDoubleChargeOrOvercollect",
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::orderPaymentAutoBillsAndAllocatesAndFailedPaymentHasNoCash",
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::fullyWaivedBillIsClearedNotPaidAndAccountingReconciles"
+      ],
+      "additional_evidence": "CI 48036762094; real Compose smoke 48036762051/job/147375405504 including smoke_billing.py and smoke_billing_overdue.py. Billing DB tests mock authoritative rental source; overdue E2E uses synthetic disposable CI contract."
+    },
+    "BIL-BR-009": {
+      "status": "verified",
+      "tests": [
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::settlementRequiresReturnAndAllDuesAndRefundsDepositOnce"
+      ],
+      "additional_evidence": "CI 48036762094; real Compose smoke 48036762051/job/147375405504 including smoke_billing.py and smoke_billing_overdue.py. Billing DB tests mock authoritative rental source; overdue E2E uses synthetic disposable CI contract."
+    },
+    "BIL-BR-010": {
+      "status": "verified",
+      "tests": [
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::schedulerRecordsFailureAndResumesAndCatchupIsBounded",
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::billingSnapshotTracksRenewalAndConfirmedTermination",
+        "backend/billing-service/src/test/java/me/coderman/batteryams/billing/api/BillingMysqlTest.java::manualBatchAuditIsTenantScopedAndFailedRunsAreVisible"
+      ],
+      "additional_evidence": "CI 48036762094; real Compose smoke 48036762051/job/147375405504 including smoke_billing.py and smoke_billing_overdue.py. Billing DB tests mock authoritative rental source; overdue E2E uses synthetic disposable CI contract."
+    }
+  }
+}

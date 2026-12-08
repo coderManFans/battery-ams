@@ -12,10 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Start isolated demo
-        run: docker compose up --build -d asset-service warehouse-service rental-service preservation-service telemetry-service workorder-service
+        run: docker compose up --build -d asset-service warehouse-service rental-service preservation-service telemetry-service workorder-service billing-service
       - name: Wait for services
         run: |
-          for port in 8081 8082 8086 8084 8085 8083; do
+          for port in 8081 8082 8086 8084 8085 8083 8087; do
             ready=0
             for attempt in $(seq 1 90); do
               if curl -fsS "http://localhost:$port/actuator/health"; then ready=1; break; fi
@@ -33,6 +33,12 @@ jobs:
         run: python3 sdd/scripts/smoke_telemetry_risk.py
       - name: Verify managed work order lifecycle
         run: python3 sdd/scripts/smoke_workorder.py
+      - name: Verify rental billing and settlement
+        run: python3 sdd/scripts/smoke_billing.py
+      - name: Verify scheduled overdue fixture
+        env:
+          CI_DISPOSABLE_BILLING_FIXTURE: "1"
+        run: python3 sdd/scripts/smoke_billing_overdue.py
       - name: Collect logs
         if: always()
         run: |

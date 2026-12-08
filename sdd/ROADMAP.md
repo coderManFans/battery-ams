@@ -9,8 +9,8 @@ User-approved scope: complete items 01–09 through the full SDD lifecycle, veri
 | 03 | Rental, renewal and termination (merged PR #5; CHG-20261208-006 archived) | P0 |
 | 04 | Asset preservation and freeze integration (merged PR #6; CHG-20261208-007 archived) | P0 |
 | 05 | Telemetry alarm and risk integration (merged PR #7; CHG-20261208-008 archived) | P0 |
-| 06 | Repair, inspection and maintenance work orders (verified at be6cf0d; CHG-20261208-009 archived; PR #8 merge gated by CI) | P1 |
-| 07 | Rental billing and settlement | P1 |
+| 06 | Repair, inspection and maintenance work orders (merged PR #8; CHG-20261208-009 archived) | P1 |
+| 07 | Rental billing and settlement (verified at 178afbc; CHG-20261208-010 archived; PR #9 merge gated by CI) | P1 |
 | 08 | Complete frontend business flows | P1 |
 | 09 | Operations statistics and dashboard | P2 |
 | 10 | Guided local development/testing platform integration | Separate phase |

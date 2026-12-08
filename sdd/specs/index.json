@@ -63,6 +63,18 @@
         "backend/warehouse-service/src/test"
       ],
       "status": "verified"
+    },
+    "billing": {
+      "spec": "sdd/specs/domains/billing/spec.md",
+      "source_paths": [
+        "backend/billing-service",
+        "backend/rental-service"
+      ],
+      "test_paths": [
+        "backend/billing-service/src/test",
+        "backend/rental-service/src/test"
+      ],
+      "status": "verified"
     }
   },
   "contracts": {

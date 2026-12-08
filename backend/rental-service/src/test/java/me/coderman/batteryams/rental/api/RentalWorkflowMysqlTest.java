@@ -97,4 +97,33 @@ class RentalWorkflowMysqlTest {
     assertEquals("ACTIVE",workflow.create(create("other",1001,30)).get("status"));
     assertEquals(2,((java.util.List<?>)workflow.list(T,1,20).get("data")).size());
   }
+
+  @Test void billingSnapshotTracksRenewalAndConfirmedTermination(){
+    String ref=ref(workflow.create(create("bill",1001,30)));
+    var initial=workflow.billingSnapshot(T,ref);
+    assertEquals(1L,((Number)initial.get("revision")).longValue());
+    assertEquals(30,((Number)initial.get("initialDays")).intValue());
+    assertNull(initial.get("terminatedDate"));
+    workflow.renew(ref,new RentalController.Renew(T,"renew-bill",7,1L));
+    var renewed=workflow.billingSnapshot(T,ref);
+    assertEquals(2L,((Number)renewed.get("revision")).longValue());
+    assertEquals(1,((java.util.List<?>)renewed.get("renewals")).size());
+    workflow.terminate(ref,new RentalController.Terminate(T,"end-bill",10L,20L,1L));
+    assertNull(workflow.billingSnapshot(T,ref).get("terminatedDate"));
+    projectionReady.set(true);workflow.advance(T,ref);
+    var closed=workflow.billingSnapshot(T,ref);
+    assertEquals(4L,((Number)closed.get("revision")).longValue());
+    assertEquals(LocalDate.now(java.time.ZoneOffset.UTC).toString(),closed.get("terminatedDate").toString());
+    assertTrue(workflow.billingScan(0,200).stream().anyMatch(x->ref.equals(x.get("rentalRef"))));
+    assertThrows(ResponseStatusException.class,()->workflow.billingSnapshot(T+1,ref));
+  }
+  @Test void lateRenewalRejectedButReplayOfOriginalRenewalAllowed(){
+    String ref=ref(workflow.create(create("late",1001,1)));
+    var renew=new RentalController.Renew(T,"first",1,1L);
+    workflow.renew(ref,renew);
+    jdbc.update("UPDATE rental_order SET end_date=UTC_DATE()-INTERVAL 1 DAY WHERE tenant_id=? AND rental_ref=?",T,ref);
+    assertThrows(ResponseStatusException.class,()->workflow.renew(ref,new RentalController.Renew(T,"too-late",1,1L)));
+    workflow.renew(ref,renew);
+    assertEquals(1L,jdbc.queryForObject("SELECT COUNT(*) FROM rental_renewal WHERE tenant_id=? AND rental_ref=?",Long.class,T,ref));
+  }
 }
