@@ -3,7 +3,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 SERVICES = ("asset-service", "warehouse-service", "workorder-service",
-            "preservation-service", "telemetry-service", "rental-service")
+            "preservation-service", "telemetry-service", "rental-service", "billing-service")
 root = Path(__file__).resolve().parents[2]
 for service in SERVICES:
     reports = sorted((root / "backend" / service / "target/surefire-reports").glob("TEST-*.xml"))

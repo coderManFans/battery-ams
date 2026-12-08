@@ -33,6 +33,7 @@ public class BillingService {
   private boolean same(Map<String,Object> row,String key,Long v){return v==null?row.get(key)==null:row.get(key) instanceof Number num&&num.longValue()==v;}
   private LocalDate date(Map<String,Object> row,String key){var d=row.get(key);return d==null?null:LocalDate.parse(d.toString());}
   private Map<String,Object> lock(long tenant,String ref){return one(jdbc.queryForList("SELECT * FROM billing_account WHERE tenant_id=? AND rental_ref=? FOR UPDATE",tenant,ref));}
+  private boolean pending(Map<String,Object> a){Object v=a.get("catchup_pending");return Boolean.TRUE.equals(v)||v instanceof Number n&&n.intValue()!=0;}
   private void open(Map<String,Object> a){if(!"OPEN".equals(a.get("status")))throw conflict("Account settled");}
   private long sum(String sql,Object... args){return jdbc.queryForObject(sql,java.math.BigDecimal.class,args).longValueExact();}
   public List<Map<String,Object>> tariffs(long tenant){return jdbc.queryForList("SELECT id,model_code AS modelCode,effective_date AS effectiveDate,daily_fen AS dailyFen,overdue_daily_fen AS overdueDailyFen,deposit_fen AS depositFen,activation_fen AS activationFen,operator_id AS operatorId FROM billing_tariff WHERE tenant_id=? ORDER BY model_code,effective_date DESC",tenant);}
@@ -69,12 +70,14 @@ public class BillingService {
     if("ACTIVATING".equals(s.status()))return Map.of("rentalRef",s.rentalRef(),"rentalStatus","ACTIVATING","status","NOT_BILLABLE");
     return tx.execute(st->{
       long tenant=s.tenantId();String ref=s.rentalRef();
-      var plans=jdbc.queryForList("SELECT * FROM billing_tariff WHERE tenant_id=? AND model_code=? AND effective_date<=? ORDER BY effective_date DESC LIMIT 1",tenant,s.modelCode(),s.startDate());
+      var plans=jdbc.queryForList("SELECT * FROM billing_tariff WHERE tenant_id=? AND model_code=? AND effective_date<=? ORDER BY effective_date DESC LIMIT 1 FOR SHARE",tenant,s.modelCode(),s.startDate());
       var rate=plans.isEmpty()?Map.<String,Object>of("daily_fen",1000L,"overdue_daily_fen",1500L,"deposit_fen",20000L,"activation_fen",1000L):plans.get(0);
       jdbc.update("INSERT INTO billing_account(tenant_id,rental_ref,customer_id,model_code,tariff_id,daily_fen,overdue_daily_fen,deposit_fen,activation_fen,start_date,end_date,source_revision,as_of_date,rental_status,terminated_date,next_overdue_date) VALUES(?,?,?,?,?,?,?,?,?,?,?,-1,?,?,?,?) ON DUPLICATE KEY UPDATE id=id",tenant,ref,s.customerId(),s.modelCode(),rate.get("id"),n(rate,"daily_fen"),n(rate,"overdue_daily_fen"),n(rate,"deposit_fen"),n(rate,"activation_fen"),s.startDate(),s.endDate(),s.asOfDate(),s.status(),s.terminatedDate(),s.endDate());
       var a=lock(tenant,ref);long id=n(a,"id");
       if(!same(a,"customer_id",s.customerId())||!s.modelCode().equals(a.get("model_code"))||!s.startDate().equals(date(a,"start_date")))throw conflict("Rental identity changed");
       if(s.revision()<n(a,"source_revision")||s.asOfDate().isBefore(date(a,"as_of_date")))throw conflict("Stale rental snapshot");
+      if(s.revision()==n(a,"source_revision")&&(!s.endDate().equals(date(a,"end_date"))||!s.status().equals(a.get("rental_status"))||!Objects.equals(s.terminatedDate(),date(a,"terminated_date"))))throw conflict("Snapshot revision inconsistent");
+      if("TERMINATED".equals(a.get("rental_status"))&&(!"TERMINATED".equals(s.status())||!Objects.equals(s.terminatedDate(),date(a,"terminated_date"))))throw conflict("Termination is immutable");
       if("SETTLED".equals(a.get("status"))){
         if(s.revision()!=n(a,"source_revision")||!"TERMINATED".equals(s.status()))throw conflict("Settled contract changed");
         return statementLocked(a);
@@ -182,7 +185,7 @@ public class BillingService {
     if(!same(row,"account_id",id)||!same(row,"target_bill_id",target)||!same(row,"amount_fen",c.amountFen())||!same(row,"operator_id",c.operatorId())||!origin.equals(row.get("origin"))||!c.status().equals(row.get("status")))throw conflict("Payment replay differs");
   }
   public Map<String,Object> orderPayment(String ref,BillingController.Payment c){
-    if(prior(c).isEmpty())sync(c.tenantId(),ref,"ORDER_PAYMENT");
+    if(prior(c).isEmpty()&&"NOT_BILLABLE".equals(sync(c.tenantId(),ref,"ORDER_PAYMENT").get("status")))throw conflict("Rental activation not confirmed");
     return payment(ref,null,"ORDER_PAYMENT",c);
   }
   public Map<String,Object> payment(String ref,Long target,String origin,BillingController.Payment c){
@@ -191,7 +194,7 @@ public class BillingService {
       var a=lock(c.tenantId(),ref);long id=n(a,"id");
       var prior=prior(c);if(!prior.isEmpty()){paymentReplay(prior.get(0),id,target,origin,c);return statementLocked(a);}
       open(a);
-      if("ORDER_PAYMENT".equals(origin)&&Boolean.TRUE.equals(a.get("catchup_pending")))throw conflict("Billing catch-up incomplete");
+      if("ORDER_PAYMENT".equals(origin)&&pending(a))throw conflict("Billing catch-up incomplete");
       var selected=bills(c.tenantId(),id).stream().filter(b->target==null||same(b,"id",target)).toList();
       if(target!=null&&selected.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Bill not found");
       long outstanding=0;for(var b:selected)outstanding=Math.addExact(outstanding,n(b,"outstandingFen"));
@@ -221,7 +224,7 @@ public class BillingService {
         if(!c.settlementRef().equals(a.get("settlement_ref"))||!same(a,"settled_by",c.operatorId()))throw conflict("Settlement replay differs");
         return statementLocked(a);
       }
-      if(!"TERMINATED".equals(a.get("rental_status"))||Boolean.TRUE.equals(a.get("catchup_pending")))throw conflict("Rental not fully terminated/billed");
+      if(!"TERMINATED".equals(a.get("rental_status"))||pending(a))throw conflict("Rental not fully terminated/billed");
       var statement=statementLocked(a);
       if(n(statement,"outstandingFen")!=0)throw conflict("Unpaid bills remain");
       long deposit=n(statement,"depositPaidFen");
