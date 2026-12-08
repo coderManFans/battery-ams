@@ -2,7 +2,7 @@
   "id": "CHG-20261203-004",
   "title": "Outbound asset synchronization",
   "kind": "business",
-  "status": "verified",
+  "status": "archived",
   "base_commit": "196d0cd249806bf9c01b2c25538c5a46a80a2d2d",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
@@ -19,5 +19,6 @@
     "EV-BR-006"
   ],
   "verification": "PASS",
-  "verified_source_commit": "485e0aea3f575a4bc053a5aee3e3cfaa1a51e18f"
+  "verified_source_commit": "485e0aea3f575a4bc053a5aee3e3cfaa1a51e18f",
+  "convergence_commit": "c253213bead0d087c67494cafc2f32108015df3f"
 }

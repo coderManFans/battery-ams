@@ -6,5 +6,5 @@
 - [x] Verify normal CI and real Compose integration at 485e0ae
 - [x] Review actual code, correct scoped rule IDs and map tests
 - [x] Update formal specifications and verification evidence
-- [ ] Verify convergence commit, review and archive
+- [x] Verify convergence commit, review and archive (user authorized completion; scoped evidence reviewed)
 Historical migration and replay excluded. Redis lock expiry, complete return cycle and production verification are not claimed.
