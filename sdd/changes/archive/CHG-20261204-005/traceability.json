@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "WH-BR-011": {
+      "status": "verified",
+      "tests": [
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::returnReusesInventoryAndWritesAtomicOutbox",
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::invalidDestinationIdentityOrBatchRejectsWithoutWrites",
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::unavailableOrIneligibleAssetFailsClosed",
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::lateOutboxFailureRollsBackWholeBatch"
+      ],
+      "additional_evidence": "Real Compose HTTP/RocketMQ smoke run 48008364589: same and different warehouse return and repeat cycle; MySQL run 48008364647: four executed warehouse tests."
+    },
+    "AST-BR-009": {
+      "status": "verified",
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::returnEventRestoresLocationAndRetainsLifecycle",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::returnEventRejectsAssignedOrIneligibleAsset"
+      ]
+    },
+    "EV-BR-007": {
+      "status": "verified",
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::returnEventRestoresLocationAndRetainsLifecycle",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::unversionedReturnIsRejectedAndInboxRolledBack",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::returnEventRejectsAssignedOrIneligibleAsset"
+      ]
+    }
+  }
+}

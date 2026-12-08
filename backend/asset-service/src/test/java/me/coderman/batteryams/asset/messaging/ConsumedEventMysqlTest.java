@@ -70,4 +70,38 @@ class ConsumedEventMysqlTest {
     assertEquals(1,revision());
     assertEquals(1L,jdbc.queryForObject("SELECT COUNT(*) FROM consumed_event WHERE event_id='IT-concurrent'",Long.class));
   }
+
+  void returnEvent(String id,long revision,boolean versioned) throws Exception {
+    var event=mapper.readTree("""
+      {"eventId":"%s","tenantId":987654,"eventType":"warehouse.inbound.completed","aggregateType":"INBOUND_ORDER","aggregateId":"IT-RETURN","data":{"warehouseId":13,"batteryCodes":["IT-A"],"operation":"RETURN"%s}}
+      """.formatted(id,versioned?",\"movementRevisions\":{\"IT-A\":"+revision+"}":""));
+    tx.executeWithoutResult(status->service.record(event,event.toString()));
+  }
+
+  @Test void returnEventRestoresLocationAndRetainsLifecycle() throws Exception {
+    consume("IT-dispatch","[\"IT-A\"]","{\"IT-A\":1}");
+    returnEvent("IT-return",2,true);
+    returnEvent("IT-return",2,true);
+    assertEquals(2,revision());
+    assertEquals(13L,jdbc.queryForObject("SELECT current_location_id FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",Long.class));
+    assertEquals("WAREHOUSE",jdbc.queryForObject("SELECT current_location_type FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",String.class));
+    assertEquals("AVAILABLE",jdbc.queryForObject("SELECT lifecycle_status FROM battery_asset WHERE tenant_id=987654 AND battery_code='IT-A'",String.class));
+  }
+
+  @Test void returnEventRejectsAssignedOrIneligibleAsset() throws Exception {
+    assertThrows(IllegalStateException.class,()->returnEvent("IT-assigned",1,true));
+    assertEquals(0,revision());
+    consume("IT-dispatch","[\"IT-A\"]","{\"IT-A\":1}");
+    jdbc.update("UPDATE battery_asset SET lifecycle_status='FROZEN' WHERE tenant_id=987654 AND battery_code='IT-A'");
+    assertThrows(IllegalStateException.class,()->returnEvent("IT-frozen",2,true));
+    assertEquals(1,revision());
+    assertEquals(0L,jdbc.queryForObject("SELECT COUNT(*) FROM consumed_event WHERE event_id IN ('IT-assigned','IT-frozen')",Long.class));
+  }
+
+  @Test void unversionedReturnIsRejectedAndInboxRolledBack() throws Exception {
+    consume("IT-dispatch","[\"IT-A\"]","{\"IT-A\":1}");
+    assertThrows(IllegalArgumentException.class,()->returnEvent("IT-unversioned",2,false));
+    assertEquals(1,revision());
+    assertEquals(0L,jdbc.queryForObject("SELECT COUNT(*) FROM consumed_event WHERE event_id='IT-unversioned'",Long.class));
+  }
 }
