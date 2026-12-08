@@ -19,7 +19,9 @@
       "status": "pending_verification",
       "tests": [
         "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::multipleRiskHoldsBlockReturnAndRentalClaimUntilLastRelease",
-        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::alreadyCommittedReturnProjectsWithoutThawingManagedFreeze"
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::alreadyCommittedReturnProjectsWithoutThawingManagedFreeze",
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::concurrentFirstInboundWaitsForRiskGateAndRollsBack",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::committedRentalReturnPreservesFreezeAndClearsRentalReference"
       ],
       "additional_evidence": "sdd/scripts/smoke_preservation.py (real E2E pending)"
     },
@@ -34,7 +36,8 @@
     "PRS-BR-013": {
       "status": "pending_verification",
       "tests": [
-        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::multipleRiskHoldsRestoreOriginalRentalLifecycleOnce"
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::multipleRiskHoldsRestoreOriginalRentalLifecycleOnce",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::committedRentalReturnPreservesFreezeAndClearsRentalReference"
       ],
       "additional_evidence": "sdd/scripts/smoke_preservation.py (real E2E pending)"
     },

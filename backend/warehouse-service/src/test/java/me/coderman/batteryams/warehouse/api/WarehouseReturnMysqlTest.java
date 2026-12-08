@@ -176,4 +176,38 @@ class WarehouseReturnMysqlTest {
     assertEquals(0,jdbc.queryForObject("SELECT hold_count FROM warehouse_asset_gate WHERE tenant_id=? AND battery_id=1001",Integer.class,T));
     assertEquals(1,count("outbox_event"));
   }
+
+  @Test void concurrentFirstInboundWaitsForRiskGateAndRollsBack() throws Exception {
+    var risk=new WarehouseRiskController(jdbc);
+    var h=new WarehouseRiskController.Hold(T,103L,1003L,"IT-C");
+    var inbound=request(L2,line(1003,"IT-C"));
+    var locked=new java.util.concurrent.CountDownLatch(1);
+    var finish=new java.util.concurrent.CountDownLatch(1);
+    var entered=new java.util.concurrent.CountDownLatch(1);
+    try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)){
+      var hold=pool.submit(()->tx.executeWithoutResult(s->{
+        risk.freeze(h);locked.countDown();
+        try{if(!finish.await(10,java.util.concurrent.TimeUnit.SECONDS))throw new IllegalStateException("Test gate timeout");}
+        catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException(e);}
+      }));
+      assertTrue(locked.await(10,java.util.concurrent.TimeUnit.SECONDS));
+      var move=pool.submit(()->{
+        entered.countDown();
+        return assertThrows(ResponseStatusException.class,()->tx.execute(s->controller.inbound(inbound))).getStatusCode().value();
+      });
+      try{
+        assertTrue(entered.await(10,java.util.concurrent.TimeUnit.SECONDS));
+        assertThrows(java.util.concurrent.TimeoutException.class,()->move.get(200,java.util.concurrent.TimeUnit.MILLISECONDS));
+      }finally{finish.countDown();}
+      hold.get(10,java.util.concurrent.TimeUnit.SECONDS);
+      assertEquals(409,move.get(10,java.util.concurrent.TimeUnit.SECONDS));
+    }
+    assertEquals(0,count("inbound_order"));
+    assertEquals(0,count("outbox_event"));
+    assertEquals(0L,jdbc.queryForObject("SELECT COUNT(*) FROM inventory_item WHERE tenant_id=? AND battery_id=1003",Long.class,T));
+    tx.executeWithoutResult(s->risk.release(h));
+    tx.execute(s->controller.inbound(inbound));
+    assertEquals("AVAILABLE",inventory(1003).get("status"));
+    assertEquals(1,count("outbox_event"));
+  }
 }
