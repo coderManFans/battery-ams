@@ -1,9 +1,14 @@
 {
   "rules": {
     "WH-BR-011": {
-      "status": "partial",
-      "tests": [],
-      "additional_evidence": "sdd/scripts/smoke_warehouse_asset.py: actual workflow pending; JUnit warehouse test pending"
+      "status": "pending_verification",
+      "tests": [
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::returnReusesInventoryAndWritesAtomicOutbox",
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::invalidDestinationIdentityOrBatchRejectsWithoutWrites",
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::unavailableOrIneligibleAssetFailsClosed",
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::lateOutboxFailureRollsBackWholeBatch"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_warehouse_asset.py: same and different warehouse return, repeat cycle; workflow pending"
     },
     "AST-BR-009": {
       "status": "pending_verification",
