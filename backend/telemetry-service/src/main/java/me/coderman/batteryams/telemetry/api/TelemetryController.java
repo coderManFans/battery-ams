@@ -93,10 +93,11 @@ public class TelemetryController {
     if(r.voltage()!=null&&r.voltage().compareTo(new BigDecimal("40"))<0)alarm(r,"LOW_VOLTAGE","HIGH",r.voltage(),new BigDecimal("40"),"电池电压低于演示阈值");
   }
   private void alarm(ReadingRequest r,String type,String severity,BigDecimal value,BigDecimal threshold,String description){
+    if(!jdbc.queryForList("SELECT id FROM telemetry_alarm WHERE tenant_id=? AND battery_code=? AND alarm_type=? AND active_slot=1 FOR UPDATE",r.tenantId(),r.batteryCode(),type).isEmpty())return;
     String no="AL"+UUID.randomUUID().toString().replace("-","").substring(0,18).toUpperCase();
-    jdbc.update("INSERT INTO telemetry_alarm(tenant_id,alarm_no,battery_code,alarm_type,severity,metric_value,threshold_value,description,reported_at,active_slot,risk_link_status) VALUES(?,?,?,?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE id=id",r.tenantId(),no,r.batteryCode(),type,severity,value,threshold,description,r.reportedAt().truncatedTo(java.time.temporal.ChronoUnit.MILLIS),"MEDIUM".equals(severity)?"NONE":"PENDING");
+    jdbc.update("INSERT INTO telemetry_alarm(tenant_id,alarm_no,battery_code,alarm_type,severity,metric_value,threshold_value,description,reported_at,active_slot,risk_link_status) VALUES(?,?,?,?,?,?,?,?,?,1,?)",r.tenantId(),no,r.batteryCode(),type,severity,value,threshold,description,r.reportedAt().truncatedTo(java.time.temporal.ChronoUnit.MILLIS),"MEDIUM".equals(severity)?"NONE":"PENDING");
   }
-  public record ReadingRequest(@NotNull Long tenantId,@NotBlank String batteryCode,@NotNull LocalDateTime reportedAt,@DecimalMin("0") @DecimalMax("100") BigDecimal soc,@DecimalMin("0") @DecimalMax("100") BigDecimal soh,BigDecimal voltage,BigDecimal currentAmp,BigDecimal temperatureC,Integer cycleCount,String source){}
-  public record BatchRequest(@NotNull Long tenantId,List<@Valid ReadingRequest> readings){ReadingRequest withTenant(ReadingRequest r){return new ReadingRequest(tenantId,r.batteryCode(),r.reportedAt(),r.soc(),r.soh(),r.voltage(),r.currentAmp(),r.temperatureC(),r.cycleCount(),r.source());}}
-  public record AlarmAction(@NotNull Long tenantId,@NotNull Long operatorId){}
+  public record ReadingRequest(@NotNull @jakarta.validation.constraints.Positive Long tenantId,@NotBlank @jakarta.validation.constraints.Size(max=64) String batteryCode,@NotNull LocalDateTime reportedAt,@DecimalMin("0") @DecimalMax("100") BigDecimal soc,@DecimalMin("0") @DecimalMax("100") BigDecimal soh,BigDecimal voltage,BigDecimal currentAmp,BigDecimal temperatureC,Integer cycleCount,String source){}
+  public record BatchRequest(@NotNull @jakarta.validation.constraints.Positive Long tenantId,List<@NotNull @Valid ReadingRequest> readings){ReadingRequest withTenant(ReadingRequest r){return new ReadingRequest(tenantId,r.batteryCode(),r.reportedAt(),r.soc(),r.soh(),r.voltage(),r.currentAmp(),r.temperatureC(),r.cycleCount(),r.source());}}
+  public record AlarmAction(@NotNull @jakarta.validation.constraints.Positive Long tenantId,@NotNull @jakarta.validation.constraints.Positive Long operatorId){}
 }

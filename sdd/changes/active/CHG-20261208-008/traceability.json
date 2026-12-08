@@ -20,7 +20,8 @@
       "status": "pending_verification",
       "tests": [
         "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::pendingRiskRetriesAndCriticalAwaitsFreeze",
-        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::telemetryRiskIsIdempotentAndCriticalFreezeIsConfirmed"
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::telemetryRiskIsIdempotentAndCriticalFreezeIsConfirmed",
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::batchRollsBackReadingsAlarmsAndWatermarkOnLaterFailure"
       ],
       "additional_evidence": "sdd/scripts/smoke_telemetry_risk.py; pending"
     },

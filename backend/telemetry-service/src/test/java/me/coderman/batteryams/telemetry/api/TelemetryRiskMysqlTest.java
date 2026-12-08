@@ -120,4 +120,13 @@ class TelemetryRiskMysqlTest {
     normal(2);
     assertEquals(prior,calls.get());assertEquals("LINKED",linker.detail(T,hot).get("riskLinkStatus"));
   }
+
+  @Test void batchRollsBackReadingsAlarmsAndWatermarkOnLaterFailure(){
+    var first=new TelemetryController.ReadingRequest(T,"IT-A",AT,d("80"),d("95"),d("48"),null,d("55"),null,"SIMULATOR");
+    var invalid=new TelemetryController.ReadingRequest(T,"IT-B",AT,d("80"),d("95"),d("48"),null,d("55"),null,"X".repeat(100));
+    assertThrows(org.springframework.dao.DataAccessException.class,()->tx.execute(s->controller.batch(new TelemetryController.BatchRequest(T,List.of(first,invalid)))));
+    assertEquals(0,count(T,"telemetry_reading"));
+    assertEquals(0,count(T,"telemetry_alarm"));
+    assertEquals(0,count(T,"telemetry_battery_watermark"));
+  }
 }
