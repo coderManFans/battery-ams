@@ -26,6 +26,15 @@ class AutomationTests(unittest.TestCase):
             for entry in idx["domains"].values():
                 for path in entry["source_paths"] + entry["test_paths"]:
                     (root / path).mkdir(parents=True, exist_ok=True)
+            for trace in (root / "sdd/changes").glob("*/*/traceability.json"):
+                for item in json.loads(trace.read_text())["rules"].values():
+                    for node in item["tests"]:
+                        relative = node.partition("::")[0]
+                        source = ROOT / relative
+                        self.assertTrue(source.is_file(), relative)
+                        target = root / relative
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(source, target)
             with patch("scripts.validate.subprocess.run") as run:
                 run.return_value.returncode = 0
                 self.assertFalse(validate(root)["errors"])
