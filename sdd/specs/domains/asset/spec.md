@@ -20,9 +20,11 @@ Status: mixed — existing rules observed at 3b5955f; CHG-20261203-004 adds the 
 - RETIRED → none
 All other manual transitions rejected. Inventory status is separate.
 ## Open decisions
-Historical docs/STATE_MACHINE.md includes RESERVED and IN_TRANSIT in lifecycle; implementation does not. Event inbound does not insert status history. Current outbound follows AST-BR-008; versionless outbound is inbox-only, outside greenfield acceptance. Eligible return follows AST-BR-009. Rental activation/termination now follow the verified rental specification. Dedicated movement history and preservation freeze coordination remain separate.
+Historical docs/STATE_MACHINE.md includes RESERVED and IN_TRANSIT in lifecycle; implementation does not. Event inbound does not insert status history. Current outbound follows AST-BR-008; versionless outbound is inbox-only, outside greenfield acceptance. Eligible return follows AST-BR-009. Rental activation/termination now follow the verified rental specification. Dedicated movement history remains separate; managed preservation freeze follows PRS-BR-009–014.
 
 ## Rental ownership (CHG-20261208-006)
 Asset rental activation and release commands are transactional and receipt-idempotent. Activation requires AVAILABLE/unassigned; release requires IN_SERVICE with matching rentalRef. Manual transitions reject while rental_ref is present. Return projection validates matching rentalRef and records RETURNED receipt atomically with inbox, location and revision. See rental spec rules RNT-BR-002/004/005.
 
 Managed risk holds (PRS-BR-010/012/013) freeze AVAILABLE/IN_SERVICE, capture and restore original lifecycle after last release, preserve rental ownership. Manual freeze/managed thaw requires preservation. Previously committed movement may project while managed FROZEN without thawing.
+
+Telemetry risk uses exact tenant/battery-code lookup GET /api/v1/assets/by-code (TEL-BR-011); no fuzzy association. Freeze still follows preservation ownership and eligibility rules.
