@@ -21,3 +21,9 @@ Feature: Return an already eligible dispatched battery
     Given assigned or frozen asset or missing movement revision
     When the RETURN event is applied
     Then the inbox and projection transaction rolls back
+
+  @WH-BR-011
+  Scenario: Asset API failure or late outbox failure rolls back return
+    Given a dispatched inventory batch
+    When the asset API is unavailable or a failure is raised after the real outbox write
+    Then inventory, inbound order, RETURN transactions and outbox revisions are unchanged

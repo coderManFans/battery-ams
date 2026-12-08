@@ -2,7 +2,7 @@
   "id": "CHG-20261204-005",
   "title": "Battery return and re-inbound",
   "kind": "business",
-  "status": "verifying",
+  "status": "archived",
   "base_commit": "935aeb4af0b4cd6149dd31a162ee88f0a0edbe1f",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
@@ -16,5 +16,6 @@
     "AST-BR-009",
     "EV-BR-007"
   ],
-  "verification": "NOT_RUN"
+  "verification": "PASS",
+  "verified_source_commit": "96daf9d127dfaae13abc74de7349ddeafcb05dda"
 }
