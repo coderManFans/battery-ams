@@ -57,7 +57,9 @@
         "backend/warehouse-service",
         "backend/rental-service"
       ],
-      "test_paths": [],
+      "test_paths": [
+        "backend/rental-service/src/test"
+      ],
       "status": "proposed"
     }
   },

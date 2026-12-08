@@ -1,28 +1,49 @@
 {
   "rules": {
     "RNT-BR-001": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::createIsIdempotentAndExclusive"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
     },
     "RNT-BR-002": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::activationFailurePersistsAndRetryResumes",
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::createIsIdempotentAndExclusive"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
     },
     "RNT-BR-003": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::renewalExtendsExactlyOnce"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
     },
     "RNT-BR-004": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::terminationWaitsForProjectionAndReleasesUniqueSlot"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
     },
     "RNT-BR-005": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::terminationWaitsForProjectionAndReleasesUniqueSlot"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
     },
     "RNT-BR-006": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::activationFailurePersistsAndRetryResumes",
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::terminationWaitsForProjectionAndReleasesUniqueSlot",
+        "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::createIsIdempotentAndExclusive"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
     }
   }
 }

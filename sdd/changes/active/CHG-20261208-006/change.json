@@ -2,7 +2,7 @@
   "id": "CHG-20261208-006",
   "title": "Rental, renewal and termination",
   "kind": "business",
-  "status": "approved",
+  "status": "verifying",
   "base_commit": "9681c24c1051167ad6f0ce20116481580dbc769e",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
