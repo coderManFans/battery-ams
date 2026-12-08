@@ -59,7 +59,7 @@ public class WarehouseController {
   @GetMapping("/inventory")
   public Map<String,Object> inventory(@RequestParam(defaultValue="1") long tenantId,
       @RequestParam(required=false) Long warehouseId,@RequestParam(required=false) String status) {
-    StringBuilder sql=new StringBuilder("SELECT i.id,i.battery_id AS batteryId,i.battery_code AS batteryCode,i.model_code AS modelCode,i.status,w.warehouse_code AS warehouseCode,l.location_code AS locationCode,i.received_at AS receivedAt FROM inventory_item i JOIN warehouse w ON w.id=i.warehouse_id LEFT JOIN warehouse_location l ON l.id=i.location_id WHERE i.tenant_id=?");
+    StringBuilder sql=new StringBuilder("SELECT i.id,i.battery_id AS batteryId,i.battery_code AS batteryCode,i.model_code AS modelCode,i.status,COALESCE(g.hold_count,0) AS riskHoldCount,w.warehouse_code AS warehouseCode,l.location_code AS locationCode,i.received_at AS receivedAt FROM inventory_item i JOIN warehouse w ON w.id=i.warehouse_id LEFT JOIN warehouse_location l ON l.id=i.location_id LEFT JOIN warehouse_asset_gate g ON g.tenant_id=i.tenant_id AND g.battery_id=i.battery_id WHERE i.tenant_id=?");
     java.util.ArrayList<Object> args=new java.util.ArrayList<>(); args.add(tenantId);
     if(warehouseId!=null){sql.append(" AND i.warehouse_id=?");args.add(warehouseId);}
     if(status!=null&&!status.isBlank()){sql.append(" AND i.status=?");args.add(status);}
@@ -78,6 +78,7 @@ public class WarehouseController {
     String orderNo="IN"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase();
     jdbc.update("INSERT INTO inbound_order(tenant_id,order_no,warehouse_id,status,operator_id) VALUES(?,?,?,'COMPLETED',?)",r.tenantId(),orderNo,r.warehouseId(),r.operatorId());
     for(BatteryLine line:r.items()) {
+      WarehouseRiskController.requireClear(jdbc,r.tenantId(),line.batteryId());
       try {
         jdbc.update("INSERT INTO inventory_item(tenant_id,battery_id,battery_code,model_code,warehouse_id,location_id,status) VALUES(?,?,?,?,?,?,'AVAILABLE')",
           r.tenantId(),line.batteryId(),line.batteryCode(),line.modelCode(),r.warehouseId(),r.locationId());
@@ -104,6 +105,7 @@ public class WarehouseController {
     var ordered=r.items().stream().sorted(java.util.Comparator.comparing(BatteryLine::batteryId)).toList();
     for(BatteryLine line:ordered) verifyReturnAsset(r.tenantId(),line,rentalRef);
     for(BatteryLine line:ordered) {
+      WarehouseRiskController.requireClear(jdbc,r.tenantId(),line.batteryId());
       var rows=jdbc.queryForList("SELECT battery_code,model_code,status,rental_ref FROM inventory_item WHERE tenant_id=? AND battery_id=? FOR UPDATE",r.tenantId(),line.batteryId());
       if(rows.size()!=1 || !"DISPATCHED".equals(rows.get(0).get("status")) || !line.batteryCode().equals(rows.get(0).get("battery_code")) || !line.modelCode().equals(rows.get(0).get("model_code")) || !java.util.Objects.equals(rentalRef,rows.get(0).get("rental_ref")))
         throw new ResponseStatusException(HttpStatus.CONFLICT,"电池不符合归还条件: "+line.batteryCode());
@@ -170,6 +172,7 @@ public class WarehouseController {
       verifyClaimIdentity(prior.get(0),line);
       return Map.of("data",Map.of("claimed",true,"status",prior.get(0).get("status")));
     }
+    WarehouseRiskController.requireClear(jdbc,r.tenantId(),line.batteryId());
     var row=rows.get(0);
     if(!"DISPATCHED".equals(row.get("status"))||row.get("rental_ref")!=null||!line.batteryCode().equals(row.get("battery_code"))||!line.modelCode().equals(row.get("model_code")))throw rentalConflict("Inventory not eligible");
     jdbc.update("UPDATE inventory_item SET rental_ref=? WHERE tenant_id=? AND battery_id=?",r.rentalRef(),r.tenantId(),line.batteryId());
@@ -211,6 +214,7 @@ public class WarehouseController {
       if(found.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT,"电池不在该仓库可用库存中: "+batteryCode);
       long itemId=((Number)found.get(0).get("id")).longValue();
       long batteryId=((Number)found.get(0).get("battery_id")).longValue();
+      WarehouseRiskController.requireClear(jdbc,r.tenantId(),batteryId);
       jdbc.update("UPDATE inventory_item SET status='DISPATCHED',updated_at=CURRENT_TIMESTAMP(3) WHERE id=? AND status='AVAILABLE'",itemId);
       jdbc.update("INSERT INTO inventory_transaction(tenant_id,transaction_no,transaction_type,battery_id,battery_code,warehouse_id,order_no,operator_id) VALUES(?,?,'OUTBOUND',?,?,?, ?,?)",
         r.tenantId(),orderNo+"-"+batteryCode,batteryId,batteryCode,r.warehouseId(),orderNo,r.operatorId());
@@ -236,6 +240,7 @@ public class WarehouseController {
       long itemId=((Number)rows.get(0).get("id")).longValue();
       long batteryId=((Number)rows.get(0).get("battery_id")).longValue();
       long fromLocationId=((Number)rows.get(0).get("location_id")).longValue();
+      WarehouseRiskController.requireClear(jdbc,r.tenantId(),batteryId);
       jdbc.update("UPDATE inventory_item SET warehouse_id=?,location_id=?,updated_at=CURRENT_TIMESTAMP(3) WHERE id=? AND status='AVAILABLE'",r.toWarehouseId(),r.toLocationId(),itemId);
       jdbc.update("INSERT INTO inventory_transaction(tenant_id,transaction_no,transaction_type,battery_id,battery_code,warehouse_id,from_location_id,to_location_id,order_no,operator_id) VALUES(?,?,'TRANSFER',?,?,?,?,?,?,?)",
         r.tenantId(),orderNo+"-"+batteryCode,batteryId,batteryCode,r.fromWarehouseId(),fromLocationId,r.toLocationId(),orderNo,r.operatorId());
@@ -262,6 +267,7 @@ public class WarehouseController {
       if(rows.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT,"电池不可预占或不在该仓库: "+code);
       long inventoryId=((Number)rows.get(0).get("id")).longValue();
       long batteryId=((Number)rows.get(0).get("battery_id")).longValue();
+      WarehouseRiskController.requireClear(jdbc,r.tenantId(),batteryId);
       int changed=jdbc.update("UPDATE inventory_item SET status='RESERVED',updated_at=CURRENT_TIMESTAMP(3) WHERE id=? AND tenant_id=? AND status='AVAILABLE'",inventoryId,r.tenantId());
       if(changed!=1) throw new ResponseStatusException(HttpStatus.CONFLICT,"电池库存状态已变化: "+code);
       jdbc.update("INSERT INTO inventory_reservation_item(tenant_id,reservation_id,inventory_item_id,battery_id,battery_code,status) VALUES(?,?,?,?,?,'RESERVED')",
@@ -306,6 +312,7 @@ public class WarehouseController {
       r.tenantId(),reservation.get("id"));
     if(items.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT,"预占单没有可出库明细");
     for(Map<String,Object> item:items) {
+      WarehouseRiskController.requireClear(jdbc,r.tenantId(),((Number)item.get("battery_id")).longValue());
       int changed=jdbc.update("UPDATE inventory_item SET status='DISPATCHED',updated_at=CURRENT_TIMESTAMP(3) WHERE id=? AND tenant_id=? AND status='RESERVED'",
         item.get("inventory_item_id"),r.tenantId());
       if(changed!=1) throw new ResponseStatusException(HttpStatus.CONFLICT,"预占库存状态已变化: "+item.get("battery_code"));
