@@ -15,3 +15,6 @@ Status: mixed — existing rules observed at 3b5955f; CHG-20261203-004 adds the 
 | WH-BR-011 | Verified in CHG-20261204-005: POST /api/v1/warehouses/returns accepts 1–200 distinct previously DISPATCHED inventory identities, matching tenant/code/model, and active destination. Asset service must confirm AVAILABLE and unassigned; reuse inventory identity and atomically persist inbound order, RETURN transaction and versioned outbox. Repeated return rejected. | WarehouseController.returnBatteries |
 ## Open decisions
 Expiry currently emits no outbox event. Eligible re-inbound and asset identity precheck are covered by WH-BR-011. General initial inbound asset existence validation, stocktake/adjustment rules and cross-service lifecycle coordination remain separate. Warehouse outbox and return MySQL tests exist.
+
+## Rental ownership (CHG-20261208-006)
+Claim only matching DISPATCHED inventory with no existing claim; store durable rental reference. Ordinary returns reject claimed inventory. Rental-authorized return reuses inventory row and persists return order, transaction, movement revision, outbox and replay receipt atomically. Identical replay returns original order; different destination conflicts. See rental spec rules RNT-BR-002/004/005.

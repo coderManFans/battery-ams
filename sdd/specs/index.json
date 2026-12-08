@@ -58,9 +58,11 @@
         "backend/rental-service"
       ],
       "test_paths": [
-        "backend/rental-service/src/test"
+        "backend/rental-service/src/test",
+        "backend/asset-service/src/test",
+        "backend/warehouse-service/src/test"
       ],
-      "status": "proposed"
+      "status": "verified"
     }
   },
   "contracts": {

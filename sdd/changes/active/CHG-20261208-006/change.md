@@ -1,2 +1,0 @@
-# Specify / Clarify
-User requested one complete SDD delivery for roadmap item 03. MVP decisions: one battery per order, integer days, customer ID as external reference, explicit termination (no auto-expiry), physical return to specified active warehouse/location. Already dispatched battery only. No billing or preservation integration. These are engineering defaults, not independently user-confirmed policy. A dedicated rental service owns contracts and workflow; asset and warehouse retain their databases.

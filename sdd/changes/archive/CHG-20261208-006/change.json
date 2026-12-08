@@ -2,12 +2,15 @@
   "id": "CHG-20261208-006",
   "title": "Rental, renewal and termination",
   "kind": "business",
-  "status": "verifying",
+  "status": "archived",
   "base_commit": "9681c24c1051167ad6f0ce20116481580dbc769e",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
   "affected_domains": [
-    "rental"
+    "rental",
+    "asset",
+    "warehouse",
+    "warehouse-events"
   ],
   "affected_rules": [
     "RNT-BR-001",
@@ -17,5 +20,6 @@
     "RNT-BR-005",
     "RNT-BR-006"
   ],
-  "verification": "NOT_RUN"
+  "verification": "PASS",
+  "verified_source_commit": "ea5ab37c22c0a5a60c7f403015acad8720aee3e6"
 }

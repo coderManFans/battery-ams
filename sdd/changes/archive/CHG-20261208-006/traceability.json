@@ -1,55 +1,55 @@
 {
   "rules": {
     "RNT-BR-001": {
-      "status": "pending_verification",
+      "status": "verified",
       "tests": [
         "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::createIsIdempotentAndExclusive"
       ],
-      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
+      "additional_evidence": "Real Compose HTTP/MySQL/Redis/RocketMQ E2E 48011768454 plus JUnit CI 48011768468."
     },
     "RNT-BR-002": {
-      "status": "pending_verification",
+      "status": "verified",
       "tests": [
         "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::activationFailurePersistsAndRetryResumes",
         "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::createIsIdempotentAndExclusive",
         "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::rentalOwnershipAndReturnReceiptAreAtomicAndReplaySafe",
         "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::rentalClaimBlocksOrdinaryReturnAndRentalReturnReplays"
       ],
-      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
+      "additional_evidence": "Real MySQL workflow tests (stub participant HTTP for transient failure), CI 48011768468; normal real Compose E2E 48011768454."
     },
     "RNT-BR-003": {
-      "status": "pending_verification",
+      "status": "verified",
       "tests": [
         "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::renewalExtendsExactlyOnce"
       ],
-      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
+      "additional_evidence": "Real Compose HTTP/MySQL/Redis/RocketMQ E2E 48011768454 plus JUnit CI 48011768468."
     },
     "RNT-BR-004": {
-      "status": "pending_verification",
+      "status": "verified",
       "tests": [
         "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::terminationWaitsForProjectionAndReleasesUniqueSlot",
         "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::rentalOwnershipAndReturnReceiptAreAtomicAndReplaySafe",
         "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::rentalClaimBlocksOrdinaryReturnAndRentalReturnReplays"
       ],
-      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
+      "additional_evidence": "Real Compose HTTP/MySQL/Redis/RocketMQ E2E 48011768454 plus JUnit CI 48011768468."
     },
     "RNT-BR-005": {
-      "status": "pending_verification",
+      "status": "verified",
       "tests": [
         "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::terminationWaitsForProjectionAndReleasesUniqueSlot",
         "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::rentalOwnershipAndReturnReceiptAreAtomicAndReplaySafe",
         "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/api/WarehouseReturnMysqlTest.java::rentalClaimBlocksOrdinaryReturnAndRentalReturnReplays"
       ],
-      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
+      "additional_evidence": "Real Compose HTTP/MySQL/Redis/RocketMQ E2E 48011768454 plus JUnit CI 48011768468."
     },
     "RNT-BR-006": {
-      "status": "pending_verification",
+      "status": "verified",
       "tests": [
         "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::activationFailurePersistsAndRetryResumes",
         "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::terminationWaitsForProjectionAndReleasesUniqueSlot",
         "backend/rental-service/src/test/java/me/coderman/batteryams/rental/api/RentalWorkflowMysqlTest.java::createIsIdempotentAndExclusive"
       ],
-      "additional_evidence": "sdd/scripts/smoke_rental.py (real cross-service API and RocketMQ; pending)"
+      "additional_evidence": "Real MySQL workflow tests (stub participant HTTP for transient failure), CI 48011768468; normal real Compose E2E 48011768454."
     }
   }
 }

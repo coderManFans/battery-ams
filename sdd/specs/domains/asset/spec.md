@@ -20,4 +20,7 @@ Status: mixed — existing rules observed at 3b5955f; CHG-20261203-004 adds the 
 - RETIRED → none
 All other manual transitions rejected. Inventory status is separate.
 ## Open decisions
-Historical docs/STATE_MACHINE.md includes RESERVED and IN_TRANSIT in lifecycle; implementation does not. Event inbound does not insert status history. Current outbound follows AST-BR-008; versionless outbound is inbox-only, outside greenfield acceptance. Eligible return follows AST-BR-009. Rental activation/termination and dedicated movement history remain separate scope.
+Historical docs/STATE_MACHINE.md includes RESERVED and IN_TRANSIT in lifecycle; implementation does not. Event inbound does not insert status history. Current outbound follows AST-BR-008; versionless outbound is inbox-only, outside greenfield acceptance. Eligible return follows AST-BR-009. Rental activation/termination now follow the verified rental specification. Dedicated movement history and preservation freeze coordination remain separate.
+
+## Rental ownership (CHG-20261208-006)
+Asset rental activation and release commands are transactional and receipt-idempotent. Activation requires AVAILABLE/unassigned; release requires IN_SERVICE with matching rentalRef. Manual transitions reject while rental_ref is present. Return projection validates matching rentalRef and records RETURNED receipt atomically with inbox, location and revision. See rental spec rules RNT-BR-002/004/005.
