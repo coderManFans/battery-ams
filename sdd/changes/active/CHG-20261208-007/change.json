@@ -1,0 +1,25 @@
+{
+  "id": "CHG-20261208-007",
+  "title": "Asset preservation and freeze integration",
+  "kind": "business",
+  "status": "approved",
+  "base_commit": "085ffb7586912a645952732b218310b639c466f1",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "preservation",
+    "asset",
+    "warehouse",
+    "rental",
+    "warehouse-events"
+  ],
+  "affected_rules": [
+    "PRS-BR-009",
+    "PRS-BR-010",
+    "PRS-BR-011",
+    "PRS-BR-012",
+    "PRS-BR-013",
+    "PRS-BR-014"
+  ],
+  "verification": "NOT_RUN"
+}
