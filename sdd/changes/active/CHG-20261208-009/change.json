@@ -1,0 +1,25 @@
+{
+  "id": "CHG-20261208-009",
+  "title": "Repair, inspection and maintenance work order lifecycle",
+  "kind": "business",
+  "status": "approved",
+  "base_commit": "334b90af81cdde9c694ccada01708b8d0e8bb0e6",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "workorder",
+    "preservation",
+    "asset",
+    "warehouse",
+    "rental"
+  ],
+  "affected_rules": [
+    "WO-BR-009",
+    "WO-BR-010",
+    "WO-BR-011",
+    "WO-BR-012",
+    "WO-BR-013",
+    "WO-BR-014"
+  ],
+  "verification": "NOT_RUN"
+}
