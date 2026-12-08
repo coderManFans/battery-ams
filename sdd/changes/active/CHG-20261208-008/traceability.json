@@ -1,28 +1,52 @@
 {
   "rules": {
     "TEL-BR-009": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::latestQueriesAgreeAndTenantEpisodesAreSeparate",
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::thresholdsAndChronologicalEpisodeDeduplication"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_telemetry_risk.py; pending"
     },
     "TEL-BR-010": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::thresholdsAndChronologicalEpisodeDeduplication",
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::concurrentReadingsOnlyOpenOneEpisode"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_telemetry_risk.py; pending"
     },
     "TEL-BR-011": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::pendingRiskRetriesAndCriticalAwaitsFreeze",
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::telemetryRiskIsIdempotentAndCriticalFreezeIsConfirmed"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_telemetry_risk.py; pending"
     },
     "TEL-BR-012": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::pendingRiskRetriesAndCriticalAwaitsFreeze",
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::telemetryRiskIsIdempotentAndCriticalFreezeIsConfirmed"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_telemetry_risk.py; pending"
     },
     "TEL-BR-013": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::pendingRiskRetriesAndCriticalAwaitsFreeze",
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::thresholdsAndChronologicalEpisodeDeduplication"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_telemetry_risk.py; pending"
     },
     "TEL-BR-014": {
-      "status": "gap",
-      "tests": []
+      "status": "pending_verification",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::pendingRiskRetriesAndCriticalAwaitsFreeze",
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::latestQueriesAgreeAndTenantEpisodesAreSeparate"
+      ],
+      "additional_evidence": "sdd/scripts/smoke_telemetry_risk.py; pending"
     }
   }
 }

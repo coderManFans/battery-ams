@@ -38,7 +38,7 @@ class PreservationWorkflowMysqlTest {
     server.createContext("/",exchange->{
       String path=exchange.getRequestURI().getPath();int code=200;
       String data="{\"holdStatus\":\"ACTIVE\"}";
-      if(path.equals("/api/v1/assets/1001"))data="{\"id\":1001,\"tenantId\":"+T+",\"batteryCode\":\"IT-A\",\"status\":\"AVAILABLE\"}";
+      if(path.equals("/api/v1/assets/1001")||path.equals("/api/v1/assets/by-code"))data="{\"id\":1001,\"tenantId\":"+T+",\"batteryCode\":\"IT-A\",\"status\":\"AVAILABLE\"}";
       else if(path.equals("/api/v1/warehouses/risk-holds"))warehouseFreeze.incrementAndGet();
       else if(path.equals("/api/v1/assets/1001/risk-holds")){assetFreeze.incrementAndGet();if(freezeFailure.get())code=503;}
       else if(path.equals("/api/v1/assets/1001/risk-holds/release")){assetRelease.incrementAndGet();data="{\"holdStatus\":\"RELEASED\"}";}
@@ -99,5 +99,29 @@ class PreservationWorkflowMysqlTest {
     assertThrows(ResponseStatusException.class,()->workflow.freeze(unlinked,freeze()));
     assertEquals("RESOLVED",workflow.resolve(unlinked,resolve()).get("status"));
     assertEquals(0,assetRelease.get());assertEquals(0,warehouseRelease.get());
+  }
+
+  @Test void telemetryRiskIsIdempotentAndCriticalFreezeIsConfirmed(){
+    var link=new TelemetryRiskController(jdbc,workflow,"http://127.0.0.1:"+server.getAddress().getPort());
+    var high=new TelemetryRiskController.Link(T,"AL-H","IT-A","LOW_SOH","HIGH","high");
+    var first=link.link(high);
+    assertEquals(first,link.link(high));
+    assertEquals(0,assetFreeze.get());
+    assertThrows(ResponseStatusException.class,()->link.link(new TelemetryRiskController.Link(T,"AL-H","IT-A","LOW_SOH","CRITICAL","high")));
+    var critical=new TelemetryRiskController.Link(T,"AL-C","IT-A","HIGH_TEMPERATURE","CRITICAL","critical");
+    freezeFailure.set(true);
+    var pending=(java.util.Map<?,?>)link.link(critical).get("data");
+    assertEquals("FREEZING",pending.get("riskStatus"));
+    freezeFailure.set(false);
+    var confirmed=(java.util.Map<?,?>)link.link(critical).get("data");
+    assertEquals(pending.get("riskId"),confirmed.get("riskId"));
+    assertEquals("FROZEN",confirmed.get("riskStatus"));
+    assertEquals(confirmed,link.link(critical).get("data"));
+    assertEquals(2L,jdbc.queryForObject("SELECT COUNT(*) FROM risk_event WHERE tenant_id=?",Long.class,T));
+    assertEquals(1L,jdbc.queryForObject("SELECT COUNT(*) FROM asset_freeze_record WHERE tenant_id=?",Long.class,T));
+    workflow.resolve(((Number)confirmed.get("riskId")).longValue(),resolve());
+    assertEquals("RESOLVED",((java.util.Map<?,?>)link.link(critical).get("data")).get("riskStatus"));
+    assertThrows(ResponseStatusException.class,()->link.link(new TelemetryRiskController.Link(T,"AL-M","UNKNOWN","LOW_SOH","HIGH","missing")));
+    assertEquals(2L,jdbc.queryForObject("SELECT COUNT(*) FROM risk_event WHERE tenant_id=?",Long.class,T));
   }
 }

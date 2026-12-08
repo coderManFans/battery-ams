@@ -2,7 +2,7 @@
   "id": "CHG-20261208-008",
   "title": "Telemetry alarms and preservation risk integration",
   "kind": "business",
-  "status": "approved",
+  "status": "verifying",
   "base_commit": "558cb12c6f12be33c736be507685bba2052f0d0f",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
