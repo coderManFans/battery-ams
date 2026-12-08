@@ -20,13 +20,20 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 public class TelemetryController {
   private final JdbcTemplate jdbc;
-  public TelemetryController(JdbcTemplate jdbc){this.jdbc=jdbc;}
+  private final AlarmRiskLinker linker;
+  public TelemetryController(JdbcTemplate jdbc,AlarmRiskLinker linker){this.jdbc=jdbc;this.linker=linker;}
 
   @PostMapping("/readings") @ResponseStatus(HttpStatus.CREATED) @Transactional
   public Map<String,Object> ingest(@Valid @RequestBody ReadingRequest r){
-    jdbc.update("INSERT INTO telemetry_reading(tenant_id,battery_code,reported_at,soc,soh,voltage,current_amp,temperature_c,cycle_count,source) VALUES(?,?,?,?,?,?,?,?,?,?)",r.tenantId(),r.batteryCode(),r.reportedAt(),r.soc(),r.soh(),r.voltage(),r.currentAmp(),r.temperatureC(),r.cycleCount(),r.source()==null?"SIMULATOR":r.source());
+    var reported=r.reportedAt().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+    jdbc.update("INSERT INTO telemetry_battery_watermark(tenant_id,battery_code) VALUES(?,?) ON DUPLICATE KEY UPDATE battery_code=battery_code",r.tenantId(),r.batteryCode());
+    var previous=jdbc.queryForObject("SELECT latest_reported_at FROM telemetry_battery_watermark WHERE tenant_id=? AND battery_code=? FOR UPDATE",LocalDateTime.class,r.tenantId(),r.batteryCode());
+    jdbc.update("INSERT INTO telemetry_reading(tenant_id,battery_code,reported_at,soc,soh,voltage,current_amp,temperature_c,cycle_count,source) VALUES(?,?,?,?,?,?,?,?,?,?)",r.tenantId(),r.batteryCode(),reported,r.soc(),r.soh(),r.voltage(),r.currentAmp(),r.temperatureC(),r.cycleCount(),r.source()==null?"SIMULATOR":r.source());
     Long id=jdbc.queryForObject("SELECT LAST_INSERT_ID()",Long.class);
-    createThresholdAlarms(r);
+    if(previous==null||reported.isAfter(previous)){
+      createThresholdAlarms(r);
+      jdbc.update("UPDATE telemetry_battery_watermark SET latest_reported_at=? WHERE tenant_id=? AND battery_code=?",reported,r.tenantId(),r.batteryCode());
+    }
     return Map.of("data",Map.of("id",id==null?0:id,"batteryCode",r.batteryCode(),"reportedAt",r.reportedAt()));
   }
 
@@ -39,15 +46,15 @@ public class TelemetryController {
 
   @GetMapping("/readings/latest")
   public Map<String,Object> latest(@RequestParam(defaultValue="1") long tenantId,@RequestParam(required=false) String batteryCode){
-    if(batteryCode==null||batteryCode.isBlank())return Map.of("data",jdbc.queryForList("SELECT t.battery_code AS batteryCode,t.soc,t.soh,t.voltage,t.current_amp AS currentAmp,t.temperature_c AS temperatureC,t.cycle_count AS cycleCount,t.reported_at AS reportedAt FROM telemetry_reading t JOIN (SELECT battery_code,MAX(id) id FROM telemetry_reading WHERE tenant_id=? GROUP BY battery_code) x ON x.id=t.id WHERE t.tenant_id=? ORDER BY t.reported_at DESC LIMIT 500",tenantId,tenantId));
-    var rows=jdbc.queryForList("SELECT battery_code AS batteryCode,soc,soh,voltage,current_amp AS currentAmp,temperature_c AS temperatureC,cycle_count AS cycleCount,reported_at AS reportedAt FROM telemetry_reading WHERE tenant_id=? AND battery_code=? ORDER BY reported_at DESC LIMIT 1",tenantId,batteryCode);
+    if(batteryCode==null||batteryCode.isBlank())return Map.of("data",jdbc.queryForList("SELECT t.battery_code AS batteryCode,t.soc,t.soh,t.voltage,t.current_amp AS currentAmp,t.temperature_c AS temperatureC,t.cycle_count AS cycleCount,t.reported_at AS reportedAt FROM telemetry_reading t JOIN (SELECT id,ROW_NUMBER() OVER (PARTITION BY battery_code ORDER BY reported_at DESC,id DESC) AS rn FROM telemetry_reading WHERE tenant_id=?) x ON x.id=t.id AND x.rn=1 WHERE t.tenant_id=? ORDER BY t.reported_at DESC LIMIT 500",tenantId,tenantId));
+    var rows=jdbc.queryForList("SELECT battery_code AS batteryCode,soc,soh,voltage,current_amp AS currentAmp,temperature_c AS temperatureC,cycle_count AS cycleCount,reported_at AS reportedAt FROM telemetry_reading WHERE tenant_id=? AND battery_code=? ORDER BY reported_at DESC,id DESC LIMIT 1",tenantId,batteryCode);
     return Map.of("data",rows);
   }
 
   @GetMapping("/readings/history")
   public Map<String,Object> history(@RequestParam(defaultValue="1") long tenantId,@RequestParam @NotBlank String batteryCode,@RequestParam(defaultValue="100") int limit){
     if(limit<1||limit>1000)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"limit必须为1-1000");
-    return Map.of("data",jdbc.queryForList("SELECT soc,soh,voltage,current_amp AS currentAmp,temperature_c AS temperatureC,cycle_count AS cycleCount,reported_at AS reportedAt FROM telemetry_reading WHERE tenant_id=? AND battery_code=? ORDER BY reported_at DESC LIMIT ?",tenantId,batteryCode,limit));
+    return Map.of("data",jdbc.queryForList("SELECT soc,soh,voltage,current_amp AS currentAmp,temperature_c AS temperatureC,cycle_count AS cycleCount,reported_at AS reportedAt FROM telemetry_reading WHERE tenant_id=? AND battery_code=? ORDER BY reported_at DESC,id DESC LIMIT ?",tenantId,batteryCode,limit));
   }
 
   @GetMapping("/alarms")
@@ -56,8 +63,14 @@ public class TelemetryController {
     String where=" WHERE tenant_id=?"+(status==null||status.isBlank()?"":" AND status=?");Object[] args=status==null||status.isBlank()?new Object[]{tenantId}:new Object[]{tenantId,status};
     Long total=jdbc.queryForObject("SELECT COUNT(*) FROM telemetry_alarm"+where,args,Long.class);
     Object[] queryArgs=java.util.Arrays.copyOf(args,args.length+2);queryArgs[args.length]=size;queryArgs[args.length+1]=(page-1)*size;
-    return Map.of("data",jdbc.queryForList("SELECT id,alarm_no AS alarmNo,battery_code AS batteryCode,alarm_type AS alarmType,severity,metric_value AS metricValue,threshold_value AS thresholdValue,description,status,reported_at AS reportedAt FROM telemetry_alarm"+where+" ORDER BY reported_at DESC LIMIT ? OFFSET ?",queryArgs),"page",page,"size",size,"total",total==null?0:total);
+    return Map.of("data",jdbc.queryForList("SELECT id,alarm_no AS alarmNo,battery_code AS batteryCode,alarm_type AS alarmType,severity,metric_value AS metricValue,threshold_value AS thresholdValue,description,status,risk_link_status AS riskLinkStatus,risk_id AS riskId,risk_status_snapshot AS riskStatusSnapshot,risk_link_error AS riskLinkError,reported_at AS reportedAt FROM telemetry_alarm"+where+" ORDER BY reported_at DESC,id DESC LIMIT ? OFFSET ?",queryArgs),"page",page,"size",size,"total",total==null?0:total);
   }
+
+  @GetMapping("/alarms/{id}")
+  public Map<String,Object> detail(@PathVariable long id,@RequestParam long tenantId){return Map.of("data",linker.detail(tenantId,id));}
+
+  @PostMapping("/alarms/{id}/risk-retry")
+  public Map<String,Object> retry(@PathVariable long id,@Valid @RequestBody AlarmAction r){return Map.of("data",linker.advance(r.tenantId(),id));}
 
   @PostMapping("/alarms/{id}/acknowledge") @Transactional
   public Map<String,Object> acknowledge(@PathVariable long id,@Valid @RequestBody AlarmAction r){
@@ -68,7 +81,7 @@ public class TelemetryController {
 
   @PostMapping("/alarms/{id}/resolve") @Transactional
   public Map<String,Object> resolve(@PathVariable long id,@Valid @RequestBody AlarmAction r){
-    int changed=jdbc.update("UPDATE telemetry_alarm SET status='RESOLVED',resolved_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND id=? AND status='ACKNOWLEDGED'",r.tenantId(),id);
+    int changed=jdbc.update("UPDATE telemetry_alarm SET status='RESOLVED',active_slot=NULL,resolved_at=CURRENT_TIMESTAMP(3) WHERE tenant_id=? AND id=? AND status='ACKNOWLEDGED'",r.tenantId(),id);
     if(changed!=1)throw new ResponseStatusException(HttpStatus.CONFLICT,"告警必须先确认再关闭");
     return Map.of("data",Map.of("id",id,"status","RESOLVED"));
   }
@@ -81,7 +94,7 @@ public class TelemetryController {
   }
   private void alarm(ReadingRequest r,String type,String severity,BigDecimal value,BigDecimal threshold,String description){
     String no="AL"+UUID.randomUUID().toString().replace("-","").substring(0,18).toUpperCase();
-    jdbc.update("INSERT INTO telemetry_alarm(tenant_id,alarm_no,battery_code,alarm_type,severity,metric_value,threshold_value,description,reported_at) VALUES(?,?,?,?,?,?,?,?,?)",r.tenantId(),no,r.batteryCode(),type,severity,value,threshold,description,r.reportedAt());
+    jdbc.update("INSERT INTO telemetry_alarm(tenant_id,alarm_no,battery_code,alarm_type,severity,metric_value,threshold_value,description,reported_at,active_slot,risk_link_status) VALUES(?,?,?,?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE id=id",r.tenantId(),no,r.batteryCode(),type,severity,value,threshold,description,r.reportedAt().truncatedTo(java.time.temporal.ChronoUnit.MILLIS),"MEDIUM".equals(severity)?"NONE":"PENDING");
   }
   public record ReadingRequest(@NotNull Long tenantId,@NotBlank String batteryCode,@NotNull LocalDateTime reportedAt,@DecimalMin("0") @DecimalMax("100") BigDecimal soc,@DecimalMin("0") @DecimalMax("100") BigDecimal soh,BigDecimal voltage,BigDecimal currentAmp,BigDecimal temperatureC,Integer cycleCount,String source){}
   public record BatchRequest(@NotNull Long tenantId,List<@Valid ReadingRequest> readings){ReadingRequest withTenant(ReadingRequest r){return new ReadingRequest(tenantId,r.batteryCode(),r.reportedAt(),r.soc(),r.soh(),r.voltage(),r.currentAmp(),r.temperatureC(),r.cycleCount(),r.source());}}
