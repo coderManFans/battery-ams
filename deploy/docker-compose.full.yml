@@ -37,7 +37,10 @@ services:
       context: ../backend
       dockerfile: Dockerfile
       args: {SERVICE: workorder-service}
-    environment: {DB_HOST: mysql}
+    environment:
+      DB_HOST: mysql
+      ASSET_SERVICE_URL: http://asset-service:8081
+      PRESERVATION_SERVICE_URL: http://preservation-service:8084
     depends_on:
       mysql: {condition: service_healthy}
     ports: ["8083:8083"]
