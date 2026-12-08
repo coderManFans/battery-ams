@@ -34,6 +34,13 @@ public class AssetController {
     return Map.of("data",rows,"page",page,"size",size,"total",total == null ? 0 : total);
   }
 
+  @GetMapping("/by-code")
+  public Map<String,Object> byCode(@RequestParam long tenantId,@RequestParam String batteryCode) {
+    var rows=jdbc.queryForList("SELECT id FROM battery_asset WHERE tenant_id=? AND battery_code=?",tenantId,batteryCode);
+    if(rows.size()!=1)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Asset not found");
+    return detail(((Number)rows.get(0).get("id")).longValue(),tenantId);
+  }
+
   @GetMapping("/{id}")
   public Map<String,Object> detail(@PathVariable long id,@RequestParam(defaultValue="1") long tenantId) {
     List<Map<String,Object>> rows=jdbc.queryForList("SELECT id,tenant_id AS tenantId,battery_code AS batteryCode,serial_no AS serialNo,model_code AS modelCode,owner_org_id AS ownerOrgId,rental_ref AS rentalRef,lifecycle_status AS status,pre_freeze_status AS preFreezeStatus,health_status AS healthStatus,current_location_type AS locationType,current_location_id AS locationId,soc,soh,version,created_at AS createdAt,updated_at AS updatedAt FROM battery_asset WHERE id=? AND tenant_id=?",id,tenantId);

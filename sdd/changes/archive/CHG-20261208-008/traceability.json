@@ -1,0 +1,53 @@
+{
+  "rules": {
+    "TEL-BR-009": {
+      "status": "verified",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::latestQueriesAgreeAndTenantEpisodesAreSeparate",
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::thresholdsAndChronologicalEpisodeDeduplication"
+      ],
+      "additional_evidence": "CI 48026907028; real Compose smoke 48026907122/job/147341743923, including telemetry alarm/risk workflow. Failure injection uses stub HTTP with real MySQL."
+    },
+    "TEL-BR-010": {
+      "status": "verified",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::thresholdsAndChronologicalEpisodeDeduplication",
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::concurrentReadingsOnlyOpenOneEpisode"
+      ],
+      "additional_evidence": "CI 48026907028; real Compose smoke 48026907122/job/147341743923, including telemetry alarm/risk workflow. Failure injection uses stub HTTP with real MySQL."
+    },
+    "TEL-BR-011": {
+      "status": "verified",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::pendingRiskRetriesAndCriticalAwaitsFreeze",
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::telemetryRiskIsIdempotentAndCriticalFreezeIsConfirmed",
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::batchRollsBackReadingsAlarmsAndWatermarkOnLaterFailure"
+      ],
+      "additional_evidence": "CI 48026907028; real Compose smoke 48026907122/job/147341743923, including telemetry alarm/risk workflow. Failure injection uses stub HTTP with real MySQL."
+    },
+    "TEL-BR-012": {
+      "status": "verified",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::pendingRiskRetriesAndCriticalAwaitsFreeze",
+        "backend/preservation-service/src/test/java/me/coderman/batteryams/preservation/api/PreservationWorkflowMysqlTest.java::telemetryRiskIsIdempotentAndCriticalFreezeIsConfirmed"
+      ],
+      "additional_evidence": "CI 48026907028; real Compose smoke 48026907122/job/147341743923, including telemetry alarm/risk workflow. Failure injection uses stub HTTP with real MySQL."
+    },
+    "TEL-BR-013": {
+      "status": "verified",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::pendingRiskRetriesAndCriticalAwaitsFreeze",
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::thresholdsAndChronologicalEpisodeDeduplication"
+      ],
+      "additional_evidence": "CI 48026907028; real Compose smoke 48026907122/job/147341743923, including telemetry alarm/risk workflow. Failure injection uses stub HTTP with real MySQL."
+    },
+    "TEL-BR-014": {
+      "status": "verified",
+      "tests": [
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::pendingRiskRetriesAndCriticalAwaitsFreeze",
+        "backend/telemetry-service/src/test/java/me/coderman/batteryams/telemetry/api/TelemetryRiskMysqlTest.java::latestQueriesAgreeAndTenantEpisodesAreSeparate"
+      ],
+      "additional_evidence": "CI 48026907028; real Compose smoke 48026907122/job/147341743923, including telemetry alarm/risk workflow. Failure injection uses stub HTTP with real MySQL."
+    }
+  }
+}

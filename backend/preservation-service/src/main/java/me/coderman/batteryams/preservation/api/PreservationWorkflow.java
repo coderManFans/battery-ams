@@ -38,7 +38,7 @@ public class PreservationWorkflow {
     return rows.get(0);
   }
   public Map<String,Object> detail(long tenant,long id){
-    var rows=jdbc.queryForList("SELECT id AS riskEventId,risk_no AS riskNo,battery_id AS batteryId,battery_code AS batteryCode,risk_type AS riskType,severity,source,description,status,last_error AS lastError,resolved_by AS resolvedBy,resolved_at AS resolvedAt FROM risk_event WHERE tenant_id=? AND id=?",tenant,id);
+    var rows=jdbc.queryForList("SELECT id AS riskEventId,risk_no AS riskNo,battery_id AS batteryId,battery_code AS batteryCode,risk_type AS riskType,severity,source,source_ref AS sourceRef,description,status,last_error AS lastError,resolved_by AS resolvedBy,resolved_at AS resolvedAt FROM risk_event WHERE tenant_id=? AND id=?",tenant,id);
     if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Risk not found");
     var result=rows.get(0);
     result.put("freezeRecords",jdbc.queryForList("SELECT id,status,freeze_reason AS reason,frozen_by AS frozenBy,frozen_at AS frozenAt,released_by AS releasedBy,released_at AS releasedAt FROM asset_freeze_record WHERE tenant_id=? AND risk_event_id=?",tenant,id));

@@ -21,6 +21,7 @@ jobs:
       AMS_TEST_WAREHOUSE_MYSQL_URL: jdbc:mysql://127.0.0.1:3306/warehouse_test?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
       AMS_TEST_RENTAL_MYSQL_URL: jdbc:mysql://127.0.0.1:3306/rental_test?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
       AMS_TEST_PRESERVATION_MYSQL_URL: jdbc:mysql://127.0.0.1:3306/preservation_test?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
+      AMS_TEST_TELEMETRY_MYSQL_URL: jdbc:mysql://127.0.0.1:3306/telemetry_test?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
       AMS_TEST_MYSQL_PASSWORD: ci-test-only
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +38,9 @@ jobs:
       - name: Verify rental MySQL execution
         run: test -f backend/rental-service/target/surefire-reports/TEST-me.coderman.batteryams.rental.api.RentalWorkflowMysqlTest.xml && python3 -c 'import xml.etree.ElementTree as E; s=E.parse("backend/rental-service/target/surefire-reports/TEST-me.coderman.batteryams.rental.api.RentalWorkflowMysqlTest.xml").getroot(); assert int(s.attrib["tests"]) >= 4 and int(s.attrib["skipped"]) == 0'
       - name: Verify preservation MySQL execution
-        run: test -f backend/preservation-service/target/surefire-reports/TEST-me.coderman.batteryams.preservation.api.PreservationWorkflowMysqlTest.xml && python3 -c 'import xml.etree.ElementTree as E; s=E.parse("backend/preservation-service/target/surefire-reports/TEST-me.coderman.batteryams.preservation.api.PreservationWorkflowMysqlTest.xml").getroot(); assert int(s.attrib["tests"]) >= 3 and int(s.attrib["skipped"]) == 0'
+        run: test -f backend/preservation-service/target/surefire-reports/TEST-me.coderman.batteryams.preservation.api.PreservationWorkflowMysqlTest.xml && python3 -c 'import xml.etree.ElementTree as E; s=E.parse("backend/preservation-service/target/surefire-reports/TEST-me.coderman.batteryams.preservation.api.PreservationWorkflowMysqlTest.xml").getroot(); assert int(s.attrib["tests"]) >= 4 and int(s.attrib["skipped"]) == 0'
+      - name: Verify telemetry MySQL execution
+        run: test -f backend/telemetry-service/target/surefire-reports/TEST-me.coderman.batteryams.telemetry.api.TelemetryRiskMysqlTest.xml && python3 -c 'import xml.etree.ElementTree as E; s=E.parse("backend/telemetry-service/target/surefire-reports/TEST-me.coderman.batteryams.telemetry.api.TelemetryRiskMysqlTest.xml").getroot(); assert int(s.attrib["tests"]) >= 5 and int(s.attrib["skipped"]) == 0'
       - name: Verify JUnit execution evidence
         run: python3 sdd/scripts/check_junit_reports.py
       - uses: actions/upload-artifact@v4
