@@ -100,8 +100,8 @@ public class WarehouseController {
     if(jdbc.queryForObject("SELECT COUNT(*) FROM warehouse_location WHERE id=? AND warehouse_id=? AND tenant_id=? AND status='ACTIVE'",Integer.class,r.locationId(),r.warehouseId(),r.tenantId())==0)
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"库位不存在或不可用");
     var ordered=r.items().stream().sorted(java.util.Comparator.comparing(BatteryLine::batteryId)).toList();
+    for(BatteryLine line:ordered) verifyReturnAsset(r.tenantId(),line);
     for(BatteryLine line:ordered) {
-      verifyReturnAsset(r.tenantId(),line);
       var rows=jdbc.queryForList("SELECT battery_code,model_code,status FROM inventory_item WHERE tenant_id=? AND battery_id=? FOR UPDATE",r.tenantId(),line.batteryId());
       if(rows.size()!=1 || !"DISPATCHED".equals(rows.get(0).get("status")) || !line.batteryCode().equals(rows.get(0).get("battery_code")) || !line.modelCode().equals(rows.get(0).get("model_code")))
         throw new ResponseStatusException(HttpStatus.CONFLICT,"电池不符合归还条件: "+line.batteryCode());
@@ -117,7 +117,7 @@ public class WarehouseController {
     return Map.of("data",Map.of("orderNo",orderNo,"status","COMPLETED","itemCount",ordered.size()));
   }
 
-  @org.springframework.beans.factory.annotation.Value("${ams.asset.base-url:http://localhost:8081}")
+  @org.springframework.beans.factory.annotation.Value("${ams.asset.base-url:${ASSET_SERVICE_URL:http://localhost:8081}}")
   private String assetBaseUrl="http://localhost:8081";
 
   private void verifyReturnAsset(long tenantId,BatteryLine line) {
@@ -128,6 +128,8 @@ public class WarehouseController {
       factory.setReadTimeout(3000);
       asset=org.springframework.web.client.RestClient.builder().requestFactory(factory).baseUrl(assetBaseUrl).build()
         .get().uri("/api/v1/assets/{id}?tenantId={tenant}",line.batteryId(),tenantId).retrieve().body(com.fasterxml.jackson.databind.JsonNode.class);
+    } catch(org.springframework.web.client.HttpClientErrorException.NotFound e) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT,"电池资产不存在",e);
     } catch(org.springframework.web.client.RestClientException e) {
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"无法验证资产归还资格",e);
     }

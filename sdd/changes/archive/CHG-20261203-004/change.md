@@ -3,3 +3,6 @@ Goal: reconcile asset projection after direct or reserved warehouse dispatch. Cu
 
 ## Clarification accepted 2026-12-03
 User approved outbound clearing warehouse association while retaining AVAILABLE until rental activation. Existing schema permits NULL location type and ID. This approval does not resolve stale same-warehouse replay or movement audit design; keep proposed until technical policy reviewed.
+
+## Final scoped decision
+User approved current-contract outbound location clearing and greenfield scope. Accepted implementation uses per-battery movement revisions and transactional inbox/outbox. New scoped rule IDs distinguish this change from historical observations. See verification.md for evidence and exclusions.

@@ -1,5 +1,5 @@
 # Asset — observed specification
-Status: observed, business approval and acceptance pending. Source revision: 3b5955f.
+Status: mixed — existing rules observed at 3b5955f; CHG-20261203-004 adds the user-approved outbound rule, verified against 485e0ae. Unrelated rules remain observed.
 | Rule ID | Observed behavior | Source |
 |---|---|---|
 | AST-BR-001 | Battery code and serial number are independently unique within tenant; duplicate create returns 409. | AssetController.create; V1__create_asset_tables.sql |
@@ -9,6 +9,8 @@ Status: observed, business approval and acceptance pending. Source revision: 3b5
 | AST-BR-005 | Inbound event reconciles REGISTERED or AVAILABLE asset to warehouse; REGISTERED becomes AVAILABLE. | ConsumedEventService.applyInbound |
 | AST-BR-006 | Transfer event changes warehouse location only for AVAILABLE assets. | ConsumedEventService.applyTransfer |
 | AST-BR-007 | Missing or incompatible asset causes inbound/transfer transaction failure. | ConsumedEventService |
+| AST-BR-008 | A current versioned outbound event for the matching tenant, battery code and source warehouse clears both location fields, advances asset version and warehouse movement revision, and leaves lifecycle unchanged (AVAILABLE remains AVAILABLE until rental activation). No invented destination or lifecycle history entry. | ConsumedEventService.applyOutbound; CHG-20261203-004 |
+| AST-BR-009 | Proposed in CHG-20261204-005: a RETURN inbound event must be versioned and next in sequence, and the asset must be AVAILABLE and unassigned when projection is applied. Restore destination warehouse without lifecycle change. | ConsumedEventService.applyVersionedArrival |
 ## Manual lifecycle matrix
 - REGISTERED → AVAILABLE
 - AVAILABLE → IN_SERVICE, FROZEN, UNDER_REPAIR, RETIRED
@@ -18,4 +20,4 @@ Status: observed, business approval and acceptance pending. Source revision: 3b5
 - RETIRED → none
 All other manual transitions rejected. Inventory status is separate.
 ## Open decisions
-Historical docs/STATE_MACHINE.md includes RESERVED and IN_TRANSIT in lifecycle; implementation does not. Event inbound does not insert status history; outbound is inbox-only. Confirm intended semantics before changing code.
+Historical docs/STATE_MACHINE.md includes RESERVED and IN_TRANSIT in lifecycle; implementation does not. Event inbound does not insert status history. Current outbound follows AST-BR-008; versionless outbound is inbox-only, outside greenfield acceptance. Rental activation, return and dedicated movement history remain separate scope.

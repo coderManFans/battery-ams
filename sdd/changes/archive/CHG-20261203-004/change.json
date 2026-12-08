@@ -2,7 +2,7 @@
   "id": "CHG-20261203-004",
   "title": "Outbound asset synchronization",
   "kind": "business",
-  "status": "proposed",
+  "status": "archived",
   "base_commit": "196d0cd249806bf9c01b2c25538c5a46a80a2d2d",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
@@ -12,14 +12,13 @@
     "warehouse-events"
   ],
   "affected_rules": [
-    "AST-BR-003",
-    "AST-BR-004",
-    "AST-BR-005",
-    "WH-BR-003",
-    "WH-BR-007",
-    "EV-BR-001",
-    "EV-BR-002",
-    "EV-BR-003"
+    "AST-BR-008",
+    "WH-BR-010",
+    "EV-BR-004",
+    "EV-BR-005",
+    "EV-BR-006"
   ],
-  "verification": "NOT_RUN"
+  "verification": "PASS",
+  "verified_source_commit": "485e0aea3f575a4bc053a5aee3e3cfaa1a51e18f",
+  "convergence_commit": "c253213bead0d087c67494cafc2f32108015df3f"
 }

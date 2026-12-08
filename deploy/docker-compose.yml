@@ -42,6 +42,7 @@ services:
     depends_on:
       rocketmq-namesrv:
         condition: service_started
+    user: '0:0'
     command: sh -c 'cp /home/rocketmq/battery-broker.conf /tmp/battery-broker.conf && sh mqbroker -n rocketmq-namesrv:9876 -c /tmp/battery-broker.conf'
     ports:
       - "10909:10909"
@@ -58,17 +59,10 @@ services:
     depends_on:
       rocketmq-broker:
         condition: service_started
-    entrypoint: ["sh", "-c"]
-    command:
-      - |
-        for i in $(seq 1 40); do
-          sh mqadmin updateTopic -n rocketmq-namesrv:9876 -c DefaultCluster -t battery-warehouse-events || true
-          route=$(sh mqadmin topicRoute -n rocketmq-namesrv:9876 -t battery-warehouse-events 2>&1)
-          echo "$route"
-          if echo "$route" | grep -q 'brokerAddrs' && echo "$route" | grep -q 'broker-a'; then exit 0; fi
-          sleep 3
-        done
-        exit 1
+    entrypoint: ["sh", "/home/rocketmq/init-topic.sh"]
+    volumes:
+      - ./rocketmq/init-topic.sh:/home/rocketmq/init-topic.sh:ro
+
 volumes:
   mysql_data:
   redis_data:

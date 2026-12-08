@@ -1,0 +1,20 @@
+{
+  "id": "CHG-20261204-005",
+  "title": "Battery return and re-inbound",
+  "kind": "business",
+  "status": "verifying",
+  "base_commit": "935aeb4af0b4cd6149dd31a162ee88f0a0edbe1f",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset",
+    "warehouse",
+    "warehouse-events"
+  ],
+  "affected_rules": [
+    "WH-BR-011",
+    "AST-BR-009",
+    "EV-BR-007"
+  ],
+  "verification": "NOT_RUN"
+}

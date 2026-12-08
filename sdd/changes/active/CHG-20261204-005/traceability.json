@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "WH-BR-011": {
+      "status": "partial",
+      "tests": [],
+      "additional_evidence": "sdd/scripts/smoke_warehouse_asset.py: actual workflow pending; JUnit warehouse test pending"
+    },
+    "AST-BR-009": {
+      "status": "pending_verification",
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::returnEventRestoresLocationAndRetainsLifecycle",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::returnEventRejectsAssignedOrIneligibleAsset"
+      ]
+    },
+    "EV-BR-007": {
+      "status": "pending_verification",
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::returnEventRestoresLocationAndRetainsLifecycle",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::unversionedReturnIsRejectedAndInboxRolledBack",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::returnEventRejectsAssignedOrIneligibleAsset"
+      ]
+    }
+  }
+}

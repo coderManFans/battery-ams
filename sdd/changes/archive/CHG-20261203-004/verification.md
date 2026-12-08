@@ -22,3 +22,16 @@ Verified b5adb21: 22 tests passed, 3 real MySQL tests, zero skipped/errors/failu
 Commit 10896e2: regular CI 47277032855 and SDD 47277032850/47277026327 passed; smoke 47277032944 in progress at inspection. Added draft rollout and rollback constraints; no production approval.
 
 User scope decision: greenfield project; historical data migration rehearsal, legacy replay and existing-data reconciliation are not acceptance gates. Prioritize normal business closure and current-contract E2E. Retain idempotency and transaction tests.
+
+Current-contract E2E evidence: commit 8fbc5c296f2c72103f04007906d083b5766ab274; CI https://github.com/coderManFans/battery-ams/actions/runs/47290867195; SDD https://github.com/coderManFans/battery-ams/actions/runs/47290867098; real Compose smoke https://github.com/coderManFans/battery-ams/actions/runs/47290867202 all successful. Direct and reserved dispatch flow verified by smoke workflow. Formal trace mapping and review remain pending; no production acceptance.
+
+## Convergence review — 2026-12-08
+PASS for scoped current-contract acceptance, verified source 485e0aea3f575a4bc053a5aee3e3cfaa1a51e18f.
+- CI: https://github.com/coderManFans/battery-ams/actions/runs/47981493024 (backend, frontend, docker-config all successful).
+- SDD: https://github.com/coderManFans/battery-ams/actions/runs/47981493052 and https://github.com/coderManFans/battery-ams/actions/runs/47981485608 successful.
+- Real Compose smoke: https://github.com/coderManFans/battery-ams/actions/runs/47981492926 successful; both inbound-transfer-direct dispatch and inbound-transfer-reserved dispatch.
+- Reviewed Java test methods and actual production code. Scoped new rule IDs replace misleading mappings to historical manual-transition rules; those historical rules remain observed. Warehouse smoke is additional evidence, not a fabricated JUnit test node.
+- Limitations: concurrent database deduplication is proven, Redis lock expiry itself is not; stale projection uses a simulated newer position, not a full return cycle. Actual return/re-inbound belongs to next change. No historical migration, replay, production acceptance or independent human code review claimed. User authorized convergence and requested completion. Final archive/merge requires green CI on the convergence commit and review per governance.
+
+## Archive decision
+Convergence commit c253213bead0d087c67494cafc2f32108015df3f passed SDD (48006802116, 48006794170), CI (48006801933), and real Compose smoke (48006801968). User requested completion of convergence and merge. Agent reviewed the scoped evidence; no independent human code review claimed. Archived change only; baseline-001 and unrelated observations remain unverified. Merge awaits checks on archive commit.

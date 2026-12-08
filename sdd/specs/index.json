@@ -15,7 +15,9 @@
       "source_paths": [
         "backend/warehouse-service"
       ],
-      "test_paths": [],
+      "test_paths": [
+        "backend/warehouse-service/src/test"
+      ],
       "status": "observed"
     },
     "workorder": {

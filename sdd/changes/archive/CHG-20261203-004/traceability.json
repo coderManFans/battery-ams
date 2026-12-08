@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "AST-BR-008": {
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventServiceTest.java::outboundClearsLocationWithoutLifecycleMutation",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::duplicateDeliveryCommitsOnlyOnce"
+      ],
+      "status": "verified"
+    },
+    "WH-BR-010": {
+      "tests": [
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/messaging/OutboxServiceTest.java::movementEventsCarryPerBatteryRevisions"
+      ],
+      "status": "verified",
+      "additional_evidence": "Warehouse Asset Smoke run 47981492926, smoke_warehouse_asset.py: direct and reserved dispatch"
+    },
+    "EV-BR-004": {
+      "tests": [
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/messaging/OutboxServiceTest.java::movementEventsCarryPerBatteryRevisions",
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/messaging/OutboxServiceTest.java::movementWithoutTransactionIsRejected",
+        "backend/warehouse-service/src/test/java/me/coderman/batteryams/warehouse/messaging/OutboxServiceTest.java::reservationDoesNotAllocateMovementRevision"
+      ],
+      "status": "verified"
+    },
+    "EV-BR-005": {
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventServiceTest.java::staleOutboundDoesNotClearNewerLocation",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventServiceTest.java::revisionGapAndEqualRevisionFail",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventServiceTest.java::wrongWarehouseDoesNotClearLocation",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventServiceTest.java::versionedInboundAndTransferAdvanceRevision"
+      ],
+      "status": "verified"
+    },
+    "EV-BR-006": {
+      "tests": [
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::duplicateDeliveryCommitsOnlyOnce",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::concurrentDuplicateCommitsOnlyOnce",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventMysqlTest.java::batchFailureRollsBackInboxAndEarlierMutation",
+        "backend/asset-service/src/test/java/me/coderman/batteryams/asset/messaging/ConsumedEventServiceTest.java::duplicateInboxDoesNotApplyProjection"
+      ],
+      "status": "verified"
+    }
+  }
+}

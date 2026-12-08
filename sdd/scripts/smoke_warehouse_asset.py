@@ -15,6 +15,16 @@ def api(port, path, body=None):
     except HTTPError as exc:
         raise RuntimeError(f"{request.method} {request.full_url}: HTTP {exc.code}: {exc.read().decode(errors='replace')}") from exc
 
+def reject(port, path, body, expected):
+    request = Request(f"http://127.0.0.1:{port}/api/v1/{path}",
+                      data=json.dumps(body).encode(),
+                      headers={"Content-Type": "application/json"})
+    try:
+        with urlopen(request, timeout=10) as response:
+            raise AssertionError(f"Expected {expected}, got {response.status}: {path}")
+    except HTTPError as exc:
+        assert exc.code == expected, (path, exc.code, exc.read())
+
 def wait_asset(asset, location, version):
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
@@ -51,6 +61,31 @@ def main():
         rows=api(8082,f"warehouses/inventory?tenantId=1&warehouseId={w2}")
         assert any(row["batteryCode"]==code and row["status"]=="DISPATCHED" for row in rows), rows
         print("PASS",code,"reserved dispatch" if reserved else "direct dispatch",flush=True)
+        inventory_id = next(row["id"] for row in rows if row["batteryCode"] == code)
+        dest, loc = (w2,l2) if reserved else (w1,l1)
+        item = dict(batteryId=asset,batteryCode=code,modelCode="LFP-52")
+        returned = dict(tenantId=1,warehouseId=dest,locationId=loc,operatorId=1,items=[item])
+        reject(8082,"warehouses/returns",dict(returned,locationId=-1),400)
+        reject(8082,"warehouses/returns",dict(returned,items=[item,item]),400)
+        reject(8082,"warehouses/returns",dict(returned,items=[dict(item,modelCode="WRONG")]),409)
+        reject(8082,"warehouses/returns",dict(returned,items=[item,dict(batteryId=999999999,batteryCode="MISSING",modelCode="LFP-52")]),409)
+        wait_asset(asset,None,3)
+        still = api(8082,f"warehouses/inventory?tenantId=1&warehouseId={w2}")
+        assert any(row["id"]==inventory_id and row["status"]=="DISPATCHED" for row in still), still
+        result = api(8082,"warehouses/returns",returned)
+        assert result["status"]=="COMPLETED", result
+        wait_asset(asset,dest,4)
+        reject(8082,"warehouses/returns",returned,409)
+        available = api(8082,f"warehouses/inventory?tenantId=1&warehouseId={dest}")
+        assert any(row["id"]==inventory_id and row["status"]=="AVAILABLE" for row in available), available
+        api(8082,"warehouses/outbound",dict(tenantId=1,warehouseId=dest,operatorId=1,batteryCodes=[code]))
+        wait_asset(asset,None,5)
+        api(8082,"warehouses/returns",returned)
+        wait_asset(asset,dest,6)
+        available = api(8082,f"warehouses/inventory?tenantId=1&warehouseId={dest}")
+        assert len([row for row in available if row["batteryCode"]==code])==1, available
+        assert any(row["id"]==inventory_id and row["status"]=="AVAILABLE" for row in available), available
+        print("PASS",code,"return to same warehouse" if reserved else "return to different warehouse","and repeat cycle",flush=True)
 
 if __name__ == "__main__":
     main()

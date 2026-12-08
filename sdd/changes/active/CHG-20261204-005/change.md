@@ -1,0 +1,2 @@
+# Scope
+Explicit return of already AVAILABLE, unassigned asset after dispatch. User requested completion of return/re-inbound before rental. Rental lifecycle termination, settlement and historical migration excluded. Endpoint reuses inventory row. See plan and acceptance. Technical decisions: asset API precheck, current-version event, fail closed on unavailable service; no distributed transaction.
