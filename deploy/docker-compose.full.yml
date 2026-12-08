@@ -62,6 +62,21 @@ services:
       mysql: {condition: service_healthy}
     ports: ["8085:8085"]
     restart: unless-stopped
+  rental-service:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args: {SERVICE: rental-service}
+    environment:
+      DB_HOST: mysql
+      ASSET_SERVICE_URL: http://asset-service:8081
+      WAREHOUSE_SERVICE_URL: http://warehouse-service:8082
+    depends_on:
+      mysql: {condition: service_healthy}
+      asset-service: {condition: service_started}
+      warehouse-service: {condition: service_started}
+    ports: ["8086:8086"]
+    restart: unless-stopped
   frontend:
     build:
       context: ../frontend

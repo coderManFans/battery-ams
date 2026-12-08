@@ -145,6 +145,21 @@ public class WarehouseController {
   public record RentalClaimRequest(@NotNull @jakarta.validation.constraints.Positive Long tenantId,@NotBlank @jakarta.validation.constraints.Size(max=64) String rentalRef,@NotNull @Valid BatteryLine item) {}
   public record RentalReturnRequest(@NotNull @jakarta.validation.constraints.Positive Long tenantId,@NotBlank @jakarta.validation.constraints.Size(max=64) String rentalRef,@NotNull Long warehouseId,@NotNull Long locationId,@NotNull Long operatorId,@NotNull @Valid BatteryLine item) {}
 
+  @GetMapping("/rental-eligibility")
+  public Map<String,Object> rentalEligibility(@RequestParam long tenantId,@RequestParam long batteryId) {
+    var rows=jdbc.queryForList("SELECT battery_code AS batteryCode,model_code AS modelCode,status,rental_ref AS rentalRef FROM inventory_item WHERE tenant_id=? AND battery_id=?",tenantId,batteryId);
+    if(rows.size()!=1)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Inventory missing");
+    return Map.of("data",rows.get(0));
+  }
+
+  @GetMapping("/rental-destination")
+  public Map<String,Object> rentalDestination(@RequestParam long tenantId,@RequestParam long warehouseId,@RequestParam long locationId) {
+    requireWarehouse(tenantId,warehouseId);
+    if(jdbc.queryForObject("SELECT COUNT(*) FROM warehouse_location WHERE id=? AND warehouse_id=? AND tenant_id=? AND status='ACTIVE'",Integer.class,locationId,warehouseId,tenantId)==0)
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid return destination");
+    return Map.of("data",Map.of("eligible",true));
+  }
+
   @PostMapping("/rental-claims") @Transactional
   public Map<String,Object> claimRental(@Valid @RequestBody RentalClaimRequest r) {
     var line=r.item();
