@@ -1,0 +1,23 @@
+name: Engineering Quality
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+jobs:
+  engineering-inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test inventory scanner
+        run: python -m unittest discover -s sdd/scripts -p test_engineering_inventory.py
+      - name: Measure candidate baseline
+        run: python sdd/scripts/engineering_inventory.py --output engineering-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engineering-inventory
+          path: engineering-inventory.json
+          if-no-files-found: error
