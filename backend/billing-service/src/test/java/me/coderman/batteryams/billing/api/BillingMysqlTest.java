@@ -30,7 +30,7 @@ class BillingMysqlTest {
     jdbc=new JdbcTemplate(ds);tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
   }
   @BeforeEach void setup(){
-    for(String table:List.of("billing_allocation","billing_credit","billing_payment","billing_refund","billing_bill","billing_account","billing_sync_error","billing_job_run","billing_tariff"))
+    for(String table:List.of("billing_refund_allocation","billing_refund_request","billing_channel_record","billing_allocation","billing_credit","billing_payment","billing_refund","billing_bill","billing_account","billing_sync_error","billing_job_run","billing_tariff"))
       jdbc.update("DELETE FROM "+table+" WHERE tenant_id IN (?,?)",T,T+1);
     source=mock(RentalBillingSource.class);billing=new BillingService(jdbc,tx,source);
   }
@@ -188,5 +188,40 @@ class BillingMysqlTest {
     assertEquals(n(a,"totalChargeFen"),n(a,"paidFen")+n(a,"creditFen")+n(a,"outstandingFen"));
     assertEquals(4000,n(a,"netRevenueReceivableFen"));assertEquals(4000,n(a,"revenueOutstandingFen"));
     assertEquals(17,BillingService.feeTypes().size());
+  }
+
+  @Test void refundReservationReviewExecutionAndReopenedBalance(){
+    active();var a=sync();long id=n(bill(a,"INITIAL_RENT"),"id");
+    billing.payment(REF,id,"MANUAL_RECEIPT",pay("REFUND-PAY",3000,"SUCCESS"));
+    var finance=new FinanceCommandController(jdbc,tx);
+    var request=new FinanceCommandController.Refund(T,REF,"REFUND-PAY","R1",2000L,"Correction",1L);
+    finance.refund(request);finance.refund(request);
+    assertEquals(1,count("billing_refund_request"));
+    assertThrows(ResponseStatusException.class,()->finance.refund(new FinanceCommandController.Refund(T,REF,"REFUND-PAY","R2",1500L,"Correction",1L)));
+    assertThrows(ResponseStatusException.class,()->finance.review("R1",new FinanceCommandController.Review(T,1L,true)));
+    finance.review("R1",new FinanceCommandController.Review(T,2L,true));
+    finance.execute("R1",new FinanceCommandController.Execute(T,3L));
+    finance.execute("R1",new FinanceCommandController.Execute(T,3L));
+    assertEquals(2000,n(row(),"generalRefundedFen"));
+    assertEquals(2000,n(bill(row(),"INITIAL_RENT"),"outstandingFen"));
+    assertEquals(1000,n(row(),"netReceivedFen"));
+    billing.payment(REF,id,"MANUAL_RECEIPT",pay("REPAY",2000,"SUCCESS"));
+    assertEquals(0,n(bill(row(),"INITIAL_RENT"),"outstandingFen"));
+    assertThrows(ResponseStatusException.class,()->finance.execute("R1",new FinanceCommandController.Execute(T+1,3L)));
+  }
+  @Test void reconciliationClassifiesAndArrearsReflectRepayment(){
+    active();var a=sync();long id=n(bill(a,"INITIAL_RENT"),"id");
+    var finance=new FinanceCommandController(jdbc,tx);
+    var queries=new FinanceQueryController(jdbc);
+    var day=LocalDate.now(ZoneOffset.UTC);
+    billing.payment(REF,id,"MANUAL_RECEIPT",pay("P-REC",1000,"SUCCESS"));
+    var channel=new FinanceCommandController.Channel(T,"DEMO","EXT","P-REC","RECEIPT",900L,day,1L);
+    finance.channel(channel);finance.channel(channel);
+    assertEquals(1,count("billing_channel_record"));
+    assertEquals("AMOUNT_MISMATCH",list(queries.reconcile(T,day,1,20),"data").get(0).get("status"));
+    jdbc.update("UPDATE billing_bill SET created_at=UTC_TIMESTAMP()-INTERVAL 9 DAY WHERE tenant_id=? AND id=?",T,id);
+    assertEquals(2000,n(list(queries.arrears(T,1,20),"data").get(0),"outstandingFen"));
+    billing.payment(REF,id,"MANUAL_RECEIPT",pay("P-FINAL",2000,"SUCCESS"));
+    assertEquals(0,n(queries.arrears(T,1,20),"total"));
   }
 }

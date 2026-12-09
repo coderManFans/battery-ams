@@ -108,11 +108,13 @@ services:
       WORKORDER_SERVICE_URL: http://workorder-service:8083
       PRESERVATION_SERVICE_URL: http://preservation-service:8084
       TELEMETRY_SERVICE_URL: http://telemetry-service:8085
+      BILLING_SERVICE_URL: http://billing-service:8087
     depends_on:
       - asset-service
       - warehouse-service
       - workorder-service
       - preservation-service
       - telemetry-service
+      - billing-service
     ports: ["5173:5173"]
     restart: unless-stopped
