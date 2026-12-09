@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
 import {ElMessage} from 'element-plus'
+import FinancePanel from './FinancePanel.vue'
 type Row = Record<string, any>
-type ModuleKey = 'overview'|'assets'|'warehouse'|'workorders'|'preservation'|'telemetry'
+type ModuleKey = 'overview'|'assets'|'warehouse'|'workorders'|'preservation'|'telemetry'|'finance'
 const active = ref<ModuleKey>('overview')
 const loading = ref(false)
 const error = ref('')
@@ -19,7 +20,8 @@ const menu: {key:ModuleKey,label:string,endpoint:string}[] = [
  {key:'warehouse',label:'仓储管理',endpoint:'Warehouse Service · 8082'},
  {key:'workorders',label:'工单中心',endpoint:'Workorder Service · 8083'},
  {key:'preservation',label:'资产保全',endpoint:'Preservation Service · 8084'},
- {key:'telemetry',label:'设备监控',endpoint:'Telemetry Service · 8085'}
+ {key:'telemetry',label:'设备监控',endpoint:'Telemetry Service · 8085'},
+ {key:'finance',label:'财务管理',endpoint:'Billing Service · 8087'}
 ]
 const current = computed(()=>menu.find(x=>x.key===active.value)!)
 const apiMap:Record<string,string>={assets:'/api/v1/assets',warehouses:'/warehouse-api/v1/warehouses',inventory:'/warehouse-api/v1/warehouses/inventory',workorders:'/workorder-api/v1/work-orders',risks:'/preservation-api/v1/risk-events',alarms:'/telemetry-api/v1/alarms',readings:'/telemetry-api/v1/readings/latest'}
@@ -111,6 +113,7 @@ onMounted(loadAll)
     <section class="panel" style="margin-top:16px"><div class="panel-head"><div><h2>BMS 告警</h2><p>告警列表</p></div></div><el-table :data="alarms" stripe><el-table-column prop="alarmNo" label="告警编号"/><el-table-column prop="batteryCode" label="电池编号"/><el-table-column prop="alarmType" label="类型"/><el-table-column prop="severity" label="等级"/><el-table-column prop="description" label="描述" min-width="200"/><el-table-column label="状态"><template #default="{row}"><el-tag>{{statusLabel[row.status]||row.status}}</el-tag></template></el-table-column><el-table-column label="操作" min-width="140"><template #default="{row}"><el-button v-if="row.status==='OPEN'" link type="primary" @click="openOperation('ack',row)">确认</el-button><el-button v-if="row.status==='ACKNOWLEDGED'" link type="success" @click="openOperation('resolveAlarm',row)">关闭</el-button></template></el-table-column></el-table></section>
    </template>
 
+   <FinancePanel v-if="active==='finance'"/>
    <el-dialog v-model="dialog" :title="operationTitles[operation]" width="520px" destroy-on-close>
     <el-form label-width="110px">
      <el-form-item v-if="operation==='warehouse'" label="仓库编码"><el-input v-model="form.warehouseCode"/></el-form-item>
