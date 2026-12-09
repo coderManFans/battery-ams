@@ -61,8 +61,8 @@ public class PreservationController {
 
   private void requirePublicRisk(long tenant,long id){
     var row=workflow.detail(tenant,id);
-    if("SYSTEM".equals(row.get("source")) && String.valueOf(row.get("sourceRef")).startsWith("WO:"))
-      throw new ResponseStatusException(HttpStatus.CONFLICT,"Work order owns this hold");
+    if("SYSTEM".equals(row.get("source")) && (String.valueOf(row.get("sourceRef")).startsWith("WO:")||String.valueOf(row.get("sourceRef")).startsWith("FIN:")))
+      throw new ResponseStatusException(HttpStatus.CONFLICT,"Source service owns this hold");
   }
 
   private org.springframework.http.ResponseEntity<Map<String,Object>> response(Map<String,Object> row){
