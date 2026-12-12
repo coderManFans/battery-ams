@@ -1,6 +1,11 @@
 package me.coderman.batteryams.workorder.api;
 
 import com.sun.net.httpserver.HttpServer;
+import me.coderman.batteryams.workorder.mapper.WorkOrderQueryMapper;
+import me.coderman.batteryams.workorder.service.WorkOrderQueryService;
+import org.mybatis.spring.SqlSessionFactoryBean;
+import org.mybatis.spring.SqlSessionTemplate;
+import org.springframework.core.io.ClassPathResource;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -21,15 +26,21 @@ class WorkOrderWorkflowMysqlTest {
   static final long T=987659L;
   static JdbcTemplate jdbc;
   static TransactionTemplate tx;
+  static WorkOrderQueryService queryService;
   HttpServer server;
   WorkOrderWorkflow flow;
   WorkOrderController api;
   AtomicBoolean startFailure,releaseFailure;
   AtomicInteger holds,releases;
-  @BeforeAll static void db(){
+  @BeforeAll static void db() throws Exception {
     var ds=new DriverManagerDataSource(System.getenv("AMS_TEST_WORKORDER_MYSQL_URL"),"root",System.getenv("AMS_TEST_MYSQL_PASSWORD"));
     Flyway.configure().dataSource(ds).load().migrate();
     jdbc=new JdbcTemplate(ds);tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
+    var factory = new SqlSessionFactoryBean();
+    factory.setDataSource(ds);
+    factory.setMapperLocations(new ClassPathResource("mapper/WorkOrderQueryMapper.xml"));
+    var session = new SqlSessionTemplate(Objects.requireNonNull(factory.getObject()));
+    queryService = new WorkOrderQueryService(session.getMapper(WorkOrderQueryMapper.class));
   }
   @BeforeEach void setup() throws Exception{
     for(String table:List.of("work_order_result","work_order_log","work_order"))jdbc.update("DELETE FROM "+table+" WHERE tenant_id=?",T);
@@ -52,7 +63,7 @@ class WorkOrderWorkflowMysqlTest {
       try(var stream=exchange.getResponseBody()){stream.write(bytes);}
     });
     server.start();String url="http://127.0.0.1:"+server.getAddress().getPort();
-    flow=new WorkOrderWorkflow(jdbc,tx,url,url);api=new WorkOrderController(jdbc,flow);
+    flow=new WorkOrderWorkflow(jdbc,tx,url,url);api=new WorkOrderController(jdbc,flow,queryService);
   }
   @AfterEach void stop(){if(server!=null)server.stop(0);}
   WorkOrderController.CreateRequest create(String type,String key,String code,Long risk){return new WorkOrderController.CreateRequest(T,type,1001L,code,"Title","Description","NORMAL",1L,null,key,risk);}
@@ -67,6 +78,15 @@ class WorkOrderWorkflowMysqlTest {
   }
   WorkOrderController.ResultRequest result(String key,String result){return new WorkOrderController.ResultRequest(T,key,result,"findings","work done",2L);}
   long submit(long id,WorkOrderController.ResultRequest result){return ((Number)flow.submit(id,result).get("resultId")).longValue();}
+  @Test void listUsesRealMapperAndTenantFilter(){
+    long id = id(flow.create(create("REPAIR","LIST","IT-A",50L)));
+    var page = api.list(T,null,"REPAIR",1,1);
+    assertEquals(1L,page.total());
+    assertEquals(1,page.data().size());
+    assertEquals(id,page.data().get(0).id());
+    assertTrue(api.list(T,null,"REPAIR",2,1).data().isEmpty());
+    assertTrue(api.list(T+1,null,"REPAIR",1,1).data().isEmpty());
+  }
   @Test void createValidatesAssetRiskAndReplay(){
     var req=create("REPAIR","REQ","IT-A",50L);
     long id=id(flow.create(req));assertEquals(id,id(flow.create(req)));
