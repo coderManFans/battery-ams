@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
 import {ElMessage} from 'element-plus'
+import { getData, postJson } from './api/http'
 type Row = Record<string, any>
 type ModuleKey = 'overview'|'assets'|'warehouse'|'workorders'|'preservation'|'telemetry'
 const active = ref<ModuleKey>('overview')
@@ -23,7 +24,7 @@ const menu: {key:ModuleKey,label:string,endpoint:string}[] = [
 ]
 const current = computed(()=>menu.find(x=>x.key===active.value)!)
 const apiMap:Record<string,string>={assets:'/api/v1/assets',warehouses:'/warehouse-api/v1/warehouses',inventory:'/warehouse-api/v1/warehouses/inventory',workorders:'/workorder-api/v1/work-orders',risks:'/preservation-api/v1/risk-events',alarms:'/telemetry-api/v1/alarms',readings:'/telemetry-api/v1/readings/latest'}
-async function get(path:string){const r=await fetch(path);if(!r.ok)throw new Error(path+' 请求失败：HTTP '+r.status);return (await r.json()).data??[]}
+const get = (path: string) => getData<Row>(path)
 async function loadAll(){
  loading.value=true;error.value=''
  try{
@@ -58,8 +59,7 @@ async function submitOperation(){
   const fields:Record<string,string[]>={warehouse:['tenantId','warehouseCode','name','address'],workorder:['tenantId','type','batteryId','batteryCode','title','description','priority','reporterId'],risk:['tenantId','batteryId','batteryCode','riskType','severity','source','description','reportedBy'],reading:['tenantId','batteryCode','reportedAt','soc','soh','voltage','currentAmp','temperatureC','cycleCount','source'],assign:['tenantId','assigneeId','operatorId','comment'],transition:['tenantId','toStatus','operatorId','comment'],freeze:['tenantId','reason','operatorId'],resolveRisk:['tenantId','operatorId'],ack:['tenantId','operatorId'],resolveAlarm:['tenantId','operatorId']}
   const body:Row={}
   for(const key of fields[op]){const value=form.value[key];if(value!==undefined&&value!==null&&value!=='')body[key]=value}
-  const response=await fetch(base[op],{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-  if(!response.ok){let detail='HTTP '+response.status;try{const j=await response.json();detail=j.detail||j.message||j.error||detail}catch{}throw new Error(detail)}
+  await postJson(base[op], body)
   dialog.value=false
   await loadAll()
   ElMessage.success(operationTitles[op]+'成功')

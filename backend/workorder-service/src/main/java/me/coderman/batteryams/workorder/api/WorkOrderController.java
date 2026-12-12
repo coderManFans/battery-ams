@@ -1,6 +1,7 @@
 package me.coderman.batteryams.workorder.api;
 
 import jakarta.validation.Valid;
+import me.coderman.batteryams.workorder.service.WorkOrderQueryService;
 import jakarta.validation.constraints.*;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,18 +15,13 @@ import java.util.*;
 public class WorkOrderController {
   private final JdbcTemplate jdbc;
   private final WorkOrderWorkflow workflow;
-  public WorkOrderController(JdbcTemplate jdbc,WorkOrderWorkflow workflow){this.jdbc=jdbc;this.workflow=workflow;}
+  private final WorkOrderQueryService queryService;
+  public WorkOrderController(JdbcTemplate jdbc,WorkOrderWorkflow workflow,WorkOrderQueryService queryService){this.jdbc=jdbc;this.workflow=workflow;this.queryService=queryService;}
   static final String VIEW="SELECT id,work_order_no AS workOrderNo,work_order_type AS workOrderType,battery_id AS batteryId,battery_code AS batteryCode,title,description,priority,status,assignee_id AS assigneeId,reporter_id AS reporterId,due_at AS dueAt,version,linked_risk_id AS linkedRiskId,hold_risk_id AS holdRiskId,current_result_id AS currentResultId,last_error AS lastError,created_at AS createdAt,updated_at AS updatedAt FROM work_order";
 
   @GetMapping
-  public Map<String,Object> list(@RequestParam(defaultValue="1") long tenantId,@RequestParam(required=false) String status,@RequestParam(required=false) String type,@RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="20") int size){
-    if(tenantId<=0||page<1||size<1||size>200)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid paging");
-    StringBuilder where=new StringBuilder(" WHERE tenant_id=?");var args=new ArrayList<Object>();args.add(tenantId);
-    if(status!=null&&!status.isBlank()){where.append(" AND status=?");args.add(status);}
-    if(type!=null&&!type.isBlank()){where.append(" AND work_order_type=?");args.add(type);}
-    Long total=jdbc.queryForObject("SELECT COUNT(*) FROM work_order"+where,args.toArray(),Long.class);
-    args.add(size);args.add((long)(page-1)*size);
-    return Map.of("data",jdbc.queryForList(VIEW+where+" ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",args.toArray()),"page",page,"size",size,"total",total);
+  public WorkOrderQueryService.Page list(@RequestParam(defaultValue="1") long tenantId,@RequestParam(required=false) String status,@RequestParam(required=false) String type,@RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="20") int size){
+    return queryService.list(tenantId,status,type,page,size);
   }
   @GetMapping("/{id}")
   public Map<String,Object> detail(@PathVariable long id,@RequestParam(defaultValue="1") long tenantId){

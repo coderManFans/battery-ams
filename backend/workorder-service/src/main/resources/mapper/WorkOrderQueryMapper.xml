@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="me.coderman.batteryams.workorder.mapper.WorkOrderQueryMapper">
+    <sql id="filters">
+        WHERE tenant_id = #{tenantId}
+        <if test="status != null">AND status = #{status}</if>
+        <if test="type != null">AND work_order_type = #{type}</if>
+    </sql>
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM work_order <include refid="filters"/>
+    </select>
+    <select id="list" resultType="me.coderman.batteryams.workorder.dto.WorkOrderSummary">
+        SELECT id, work_order_no, work_order_type, battery_id, battery_code,
+               title, description, priority, status, assignee_id, reporter_id, due_at,
+               version, linked_risk_id, hold_risk_id, current_result_id, last_error, created_at, updated_at
+        FROM work_order <include refid="filters"/>
+        ORDER BY created_at DESC, id DESC LIMIT #{size} OFFSET #{offset}
+    </select>
+</mapper>
